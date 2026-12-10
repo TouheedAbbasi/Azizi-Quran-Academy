@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'roles.dart';
+import 'theme.dart';
+
+final _db = Supabase.instance.client;
+
+class ManagementHub extends StatelessWidget {
+  const ManagementHub({super.key, required this.role});
+  final AppRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final admin = role == AppRole.admin;
+    final teacher = role == AppRole.teacher;
+    final items = admin
+        ? const [
+            _HubItem('Students', Icons.school_outlined, 'students'),
+            _HubItem('Teachers', Icons.person_outline, 'teachers'),
+            _HubItem('Courses', Icons.menu_book_outlined, 'courses'),
+            _HubItem('Batches', Icons.groups_outlined, 'batches'),
+          ]
+        : teacher
+            ? const [_HubItem('My Batches', Icons.groups_outlined, 'batches')]
+            : const [_HubItem('My Courses', Icons.menu_book_outlined, 'my_courses')];
+
+    return Scaffold(
+      appBar: AppBar(title: Text(admin ? 'Academy Management' : teacher ? 'My Batches' : 'My Courses')),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: items.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.25,
+        ),
+        itemBuilder: (context, i) {
+          final item = items[i];
+          return Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => RecordsScreen(kind: item.kind, title: item.title, role: role),
+              )),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(item.icon, color: AqaColors.green, size: 36),
+                const SizedBox(height: 10),
+                Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _HubItem {
+  const _HubItem(this.title, this.icon, this.kind);
+  final String title;
+  final IconData icon;
+  final String kind;
+}
+
+class RecordsScreen extends StatefulWidget {
+  const RecordsScreen({super.key, required this.kind, required this.title, required this.role});
+  final String kind;
+  final String title;
+  final AppRole role;
+
+  @override
+  State<RecordsScreen> createState() => _RecordsScreenState();
+}
+
+class _RecordsScreenState extends State<RecordsScreen> {
+  bool loading = true;
+  String? error;
+  List<Map<String, dynamic>> rows = [];
+
+  String get table => switch (widget.kind) {
+    'students' => 'academy_students',
+    'teachers' => 'academy_teachers',
+    'courses' => 'academy_courses',
+    'batches' => 'academy_batches',
+    'my_courses' => 'academy_courses',
+    _ => 'academy_batches',
+  };
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final data = await _db.from(table).select().order('created_at', ascending: false);
+      if (!mounted) return;
+      setState(() { rows = List<Map<String, dynamic>>.from(data); loading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { error = e.toString(); loading = false; });
+    }
+  }
+
+  Future<void> _edit([Map<String, dynamic>? row]) async {
+    if (widget.role != AppRole.admin) return;
+    final name = TextEditingController(text: (row?['name'] ?? '') as String);
+    final secondary = TextEditingController(text: (row?['detail'] ?? '') as String);
+    final code = TextEditingController(text: (row?['code'] ?? '') as String);
+    final status = TextEditingController(text: (row?['status'] ?? 'Active') as String);
+    final formKey = GlobalKey<FormState>();
+    final isCourse = widget.kind == 'courses';
+    final isBatch = widget.kind == 'batches';
+    final isStudent = widget.kind == 'students';
+    final label = isStudent ? 'Student name' : widget.kind == 'teachers' ? 'Teacher name' : isCourse ? 'Course name' : 'Batch name';
+    final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(row == null ? 'Add $label' : 'Edit $label'),
+      content: Form(
+        key: formKey,
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextFormField(controller: name, decoration: InputDecoration(labelText: label), validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null),
+          if (widget.kind == 'students' || widget.kind == 'teachers')
+            TextFormField(controller: secondary, decoration: const InputDecoration(labelText: 'Phone / contact')),
+          if (isCourse)
+            TextFormField(controller: secondary, decoration: const InputDecoration(labelText: 'Course description')),
+          if (isBatch) ...[
+            TextFormField(controller: code, decoration: const InputDecoration(labelText: 'Course name / course ID')),
+            TextFormField(controller: secondary, decoration: const InputDecoration(labelText: 'Teacher name / teacher ID')),
+          ],
+          if (isStudent || widget.kind == 'teachers' || isBatch)
+            TextFormField(controller: status, decoration: const InputDecoration(labelText: 'Status (Active / Inactive)')),
+        ])),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () { if (formKey.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Save')),
+      ],
+    ));
+    if (saved != true) return;
+    final payload = <String, dynamic>{'name': name.text.trim()};
+    if (widget.kind == 'students' || widget.kind == 'teachers') payload['contact'] = secondary.text.trim();
+    if (isCourse) payload['description'] = secondary.text.trim();
+    if (isBatch) { payload['course_label'] = code.text.trim(); payload['teacher_label'] = secondary.text.trim(); }
+    if (isStudent || widget.kind == 'teachers' || isBatch) payload['status'] = status.text.trim().isEmpty ? 'Active' : status.text.trim();
+    try {
+      if (row == null) { await _db.from(table).insert(payload); }
+      else { await _db.from(table).update(payload).eq('id', row['id']); }
+      await _load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Save failed: $e')));
+    }
+  }
+
+  Future<void> _delete(Map<String, dynamic> row) async {
+    if (widget.role != AppRole.admin) return;
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Delete record?'),
+      content: Text('Delete "${row['name']}"? This cannot be undone.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+      ],
+    ));
+    if (ok != true) return;
+    try { await _db.from(table).delete().eq('id', row['id']); await _load(); }
+    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e'))); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canEdit = widget.role == AppRole.admin;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      floatingActionButton: canEdit ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('Add new')) : null,
+      body: loading ? const Center(child: CircularProgressIndicator())
+          : error != null ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('Could not load records.\n$error', textAlign: TextAlign.center)))
+          : rows.isEmpty ? const Center(child: Text('No records yet.'))
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+                itemCount: rows.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, i) {
+                  final r = rows[i];
+                  final subtitle = [
+                    if ((r['code'] ?? '').toString().isNotEmpty) 'ID: ${r['code']}',
+                    if ((r['contact'] ?? '').toString().isNotEmpty) r['contact'].toString(),
+                    if ((r['course_label'] ?? '').toString().isNotEmpty) 'Course: ${r['course_label']}',
+                    if ((r['teacher_label'] ?? '').toString().isNotEmpty) 'Teacher: ${r['teacher_label']}',
+                    if ((r['description'] ?? '').toString().isNotEmpty) r['description'].toString(),
+                    if ((r['status'] ?? '').toString().isNotEmpty) r['status'].toString(),
+                  ].join(' • ');
+                  return Card(child: ListTile(
+                    leading: CircleAvatar(backgroundColor: AqaColors.gold.withValues(alpha: .2), child: Icon(_iconFor(widget.kind), color: AqaColors.green)),
+                    title: Text((r['name'] ?? 'Untitled').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: subtitle.isEmpty ? null : Text(subtitle),
+                    trailing: canEdit ? PopupMenuButton<String>(
+                      onSelected: (v) => v == 'edit' ? _edit(r) : _delete(r),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('Edit')),
+                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      ],
+                    ) : null,
+                  ));
+                },
+              ),
+            ),
+    );
+  }
+
+  IconData _iconFor(String kind) => switch (kind) {
+    'students' => Icons.school_outlined,
+    'teachers' => Icons.person_outline,
+    'courses' => Icons.menu_book_outlined,
+    _ => Icons.groups_outlined,
+  };
+}

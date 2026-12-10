@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'roles.dart';
 import 'theme.dart';
+import 'management_screens.dart';
+import 'study_material_screen.dart';
 
 class _Item {
   const _Item(this.title, this.icon, this.phase);
@@ -116,10 +118,23 @@ class DashboardScreen extends StatelessWidget {
                 Card(
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: () => ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(
-                          content: Text('${item.title}: coming in Phase ${item.phase}'))),
+                    onTap: () {
+                      if (item.phase == 2) {
+                        Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => ManagementHub(role: role),
+                        ));
+                      } else if (item.phase == 4) {
+                        Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => StudyMaterialScreen(role: role),
+                        ));
+                      } else {
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(
+                            content: Text('${item.title}: coming in Phase ${item.phase}'),
+                          ));
+                      }
+                    },
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
