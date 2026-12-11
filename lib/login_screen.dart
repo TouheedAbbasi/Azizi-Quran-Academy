@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'certificates_screen.dart';
 import 'roles.dart';
+import 'signup_screen.dart';
 import 'theme.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.initialRole = AppRole.student});
+  final AppRole initialRole;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -14,7 +17,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  AppRole _role = AppRole.student;
+  late AppRole _role;
   bool _loading = false;
   bool _hidePassword = true;
   String? _error;
@@ -22,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    _role = widget.initialRole;
     _error = loginError.value;
     loginError.value = null;
   }
@@ -48,7 +52,8 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await Supabase.instance.client.auth
           .signInWithPassword(email: email, password: password);
-      // AuthGate takes over from here.
+      // AuthGate shows the dashboard; close the login page.
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } on AuthException catch (e) {
       expectedRole.value = null;
       if (!mounted) return;
@@ -65,6 +70,11 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('Login'),
+        backgroundColor: AqaColors.cream,
+        foregroundColor: AqaColors.green,
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -132,6 +142,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                 strokeWidth: 2.5, color: AqaColors.cream),
                           )
                         : Text('Login as ${roleLabel(_role)}'),
+                  ),
+                  const SizedBox(height: 8),
+                  if (_role == AppRole.student)
+                    TextButton(
+                      onPressed: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const SignupScreen())),
+                      child: const Text('New student? Register here'),
+                    ),
+                  TextButton(
+                    onPressed: () => showVerifyDialog(context),
+                    child: const Text('Verify a certificate'),
                   ),
                 ],
               ),

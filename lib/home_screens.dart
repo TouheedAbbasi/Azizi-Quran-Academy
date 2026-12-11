@@ -5,6 +5,14 @@ import 'roles.dart';
 import 'theme.dart';
 import 'management_screens.dart';
 import 'study_material_screen.dart';
+import 'approvals_screen.dart';
+import 'attendance_screen.dart';
+import 'enrollment_screen.dart';
+import 'fees_screen.dart';
+import 'certificates_screen.dart';
+import 'notifications_screen.dart';
+import 'reports_screen.dart';
+import 'quran_screen.dart';
 
 class _Item {
   const _Item(this.title, this.icon, this.phase);
@@ -14,9 +22,12 @@ class _Item {
 }
 
 const _adminItems = [
+  _Item('Quran Majeed', Icons.menu_book, 0),
+  _Item('Approvals', Icons.how_to_reg_outlined, 5),
   _Item('Students', Icons.school_outlined, 2),
   _Item('Teachers', Icons.person_outline, 2),
   _Item('Courses & Batches', Icons.menu_book_outlined, 2),
+  _Item('Enrollment', Icons.group_add_outlined, 3),
   _Item('Attendance', Icons.fact_check_outlined, 3),
   _Item('Fees', Icons.payments_outlined, 3),
   _Item('Study Material', Icons.picture_as_pdf_outlined, 4),
@@ -28,6 +39,7 @@ const _adminItems = [
 ];
 
 const _teacherItems = [
+  _Item('Quran Majeed', Icons.menu_book, 0),
   _Item('My Batches', Icons.groups_outlined, 2),
   _Item('Attendance', Icons.fact_check_outlined, 3),
   _Item('Study Material', Icons.picture_as_pdf_outlined, 4),
@@ -36,11 +48,13 @@ const _teacherItems = [
 ];
 
 const _studentItems = [
+  _Item('Quran Majeed', Icons.menu_book, 0),
   _Item('My Courses', Icons.menu_book_outlined, 2),
   _Item('Attendance', Icons.fact_check_outlined, 3),
   _Item('Fees', Icons.payments_outlined, 3),
   _Item('Quran & Books', Icons.picture_as_pdf_outlined, 4),
   _Item('Certificates', Icons.workspace_premium_outlined, 5),
+  _Item('Notifications', Icons.notifications_none, 5),
   _Item('Live Classes', Icons.videocam_outlined, 6),
 ];
 
@@ -119,14 +133,23 @@ class DashboardScreen extends StatelessWidget {
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () {
-                      if (item.phase == 2) {
-                        Navigator.push(context, MaterialPageRoute(
-                          builder: (_) => ManagementHub(role: role),
-                        ));
-                      } else if (item.phase == 4) {
-                        Navigator.push(context, MaterialPageRoute(
-                          builder: (_) => StudyMaterialScreen(role: role),
-                        ));
+                      final Widget? page = switch (item.title) {
+                        'Approvals' => const ApprovalsScreen(),
+                        'Certificates' => CertificatesScreen(role: role),
+                        'Notifications' => NotificationsScreen(role: role),
+                        'Quran Majeed' => const QuranScreen(),
+                        'Reports' => const ReportsScreen(),
+                        'Enrollment' => const EnrollmentScreen(),
+                        'Attendance' => AttendanceScreen(role: role),
+                        'Fees' => FeesScreen(role: role),
+                        _ => switch (item.phase) {
+                            2 => ManagementHub(role: role),
+                            4 => StudyMaterialScreen(role: role),
+                            _ => null,
+                          },
+                      };
+                      if (page != null) {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => page));
                       } else {
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_gate.dart';
+import 'public_shell.dart';
 import 'theme.dart';
 
 // Injected at build time: --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
@@ -27,7 +28,7 @@ class AqaApp extends StatelessWidget {
       title: 'Azizi Quran Academy',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: configured ? const AuthGate() : const ConfigMissingScreen(),
+      home: configured ? const AuthGate() : const PublicShell(loginEnabled: false),
     );
   }
 }

@@ -32,6 +32,10 @@ ThemeData buildTheme() {
       centerTitle: true,
       elevation: 0,
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AqaColors.card,
+      indicatorColor: AqaColors.gold.withValues(alpha: 0.3),
+    ),
     cardTheme: CardThemeData(
       color: AqaColors.card,
       elevation: 0,

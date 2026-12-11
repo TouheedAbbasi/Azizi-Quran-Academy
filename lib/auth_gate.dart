@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'home_screens.dart';
-import 'login_screen.dart';
+import 'public_shell.dart';
 import 'roles.dart';
 
 class AuthGate extends StatelessWidget {
@@ -15,7 +15,7 @@ class AuthGate extends StatelessWidget {
       stream: auth.onAuthStateChange,
       builder: (context, _) {
         final session = auth.currentSession;
-        if (session == null) return const LoginScreen();
+        if (session == null) return const PublicShell();
         return ProfileLoader(key: ValueKey(session.user.id));
       },
     );
@@ -47,6 +47,18 @@ class _ProfileLoaderState extends State<ProfileLoader> {
     expectedRole.value = null;
 
     if (row == null) return null;
+
+    if (row['approval'] == 'pending') {
+      loginError.value =
+          'Your registration is waiting for admin approval. Please try again later.';
+      await client.auth.signOut();
+      return null;
+    }
+    if (row['approval'] == 'rejected') {
+      loginError.value = 'Your registration was not approved. Contact the academy.';
+      await client.auth.signOut();
+      return null;
+    }
 
     if (row['is_active'] == false) {
       loginError.value = 'This account has been deactivated. Contact the admin.';
