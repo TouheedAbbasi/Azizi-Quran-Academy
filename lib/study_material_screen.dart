@@ -102,7 +102,7 @@ class _StudyMaterialScreenState extends State<StudyMaterialScreen> {
           TextFormField(controller: sort, decoration: const InputDecoration(labelText: 'Display order'), keyboardType: TextInputType.number),
           SwitchListTile.adaptive(contentPadding: EdgeInsets.zero, title: const Text('Published for students'), value: published, onChanged: (v) => setDialog(() => published = v)),
           const Text('Upload the original PDF to the private Supabase Storage bucket first.', style: TextStyle(fontSize: 12)),
-        ])),
+        ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(onPressed: () { if (formKey.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Save')),
