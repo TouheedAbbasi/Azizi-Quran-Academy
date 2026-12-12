@@ -187,6 +187,29 @@ class _FeesListState extends State<_FeesList> {
     }
   }
 
+  Future<void> _generate() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Generate this month's fees?"),
+        content: const Text(
+            'Creates a fee record for every student in batches that have a monthly fee. Records that already exist are skipped.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Generate')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final n = await _c.rpc('generate_monthly_fees');
+      await _load();
+      _msg('$n fee records created');
+    } catch (e) {
+      _msg('Failed: $e');
+    }
+  }
+
   Future<void> _pay(Map<String, dynamic> r) async {
     final ok = await showPayFeeSheet(context, r);
     if (ok == true && mounted) _msg(context.tr('pay.sent'));
@@ -224,6 +247,8 @@ class _FeesListState extends State<_FeesList> {
     final outstanding = billed - collected;
     return Scaffold(
       appBar: AppBar(title: Text(widget.admin ? 'Fees' : 'My Fees'), actions: [
+        if (widget.admin)
+          IconButton(tooltip: 'Generate monthly fees', icon: const Icon(Icons.auto_fix_high), onPressed: _generate),
         if (widget.admin)
           IconButton(
             tooltip: 'Verify payments',

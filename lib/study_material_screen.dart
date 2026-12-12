@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,7 +20,7 @@ class StudyMaterialScreen extends StatefulWidget {
 }
 
 class _StudyMaterialScreenState extends State<StudyMaterialScreen> {
-  String _category = 'quran_para';
+  String _category = 'course_material';
   bool _loading = true;
   String? _error;
   List<Map<String, dynamic>> _materials = [];
@@ -101,7 +102,26 @@ class _StudyMaterialScreenState extends State<StudyMaterialScreen> {
           const SizedBox(height: 10),
           TextFormField(controller: sort, decoration: const InputDecoration(labelText: 'Display order'), keyboardType: TextInputType.number),
           SwitchListTile.adaptive(contentPadding: EdgeInsets.zero, title: const Text('Published for students'), value: published, onChanged: (v) => setDialog(() => published = v)),
-          const Text('Upload the original PDF to the private Supabase Storage bucket first.', style: TextStyle(fontSize: 12)),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf'], withData: true);
+              final f = (picked == null || picked.files.isEmpty) ? null : picked.files.first;
+              if (f == null || f.bytes == null) return;
+              final safe = f.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+              final p = 'books/${DateTime.now().millisecondsSinceEpoch}-$safe';
+              try {
+                await _client.storage.from(_bucket).uploadBinary(p, f.bytes!, fileOptions: const FileOptions(contentType: 'application/pdf', upsert: true));
+                path.text = p;
+                if (title.text.trim().isEmpty) title.text = f.name.replaceAll('.pdf', '');
+                setDialog(() {});
+              } catch (e) {
+                _message('Upload failed: $e');
+              }
+            },
+            icon: const Icon(Icons.upload_file),
+            label: const Text('Choose PDF and upload'),
+          ),
+          const Text('Or type the path of a file already in the bucket.', style: TextStyle(fontSize: 12)),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -158,7 +178,7 @@ class _StudyMaterialScreenState extends State<StudyMaterialScreen> {
           segments: const [
             ButtonSegment(value: 'quran_para', label: Text('30 Paras')),
             ButtonSegment(value: 'madani_qaida', label: Text('Qaida')),
-            ButtonSegment(value: 'course_material', label: Text('Courses')),
+            ButtonSegment(value: 'course_material', label: Text('Books')),
           ],
           selected: {_category},
           onSelectionChanged: (s) { setState(() => _category = s.first); _load(); },

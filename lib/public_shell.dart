@@ -564,20 +564,17 @@ class _MoreTab extends StatelessWidget {
                 icon: const Icon(Icons.school),
                 label: Text(context.tr('more.student'))),
             const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-                onPressed: () => _openLogin(context, AppRole.teacher),
-                icon: const Icon(Icons.person),
-                label: Text(context.tr('more.teacher'))),
-            const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-                onPressed: () => _openLogin(context, AppRole.admin),
-                icon: const Icon(Icons.admin_panel_settings),
-                label: Text(context.tr('more.admin'))),
-            const SizedBox(height: 8),
             OutlinedButton.icon(
                 onPressed: () => _push(context, const SignupScreen()),
                 icon: const Icon(Icons.person_add_alt_1),
                 label: Text(context.tr('more.register'))),
+            const SizedBox(height: 14),
+            Center(
+              child: TextButton(
+                onPressed: () => _push(context, const LoginScreen(staff: true, initialRole: AppRole.teacher)),
+                child: Text(context.tr('more.staff'), style: const TextStyle(fontSize: 12.5)),
+              ),
+            ),
           ],
         ],
       ),

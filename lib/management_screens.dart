@@ -107,6 +107,8 @@ class _RecordsScreenState extends State<RecordsScreen> {
     final code = TextEditingController(text: (row?['course_label'] ?? row?['code'] ?? '').toString());
     final timing = TextEditingController(text: (row?['timing'] ?? '').toString());
     String btype = (row?['batch_type'] ?? '').toString();
+    final mfeeV = row?['monthly_fee'];
+    final mfee = TextEditingController(text: (mfeeV is num && mfeeV > 0) ? mfeeV.toString() : '');
     final status = TextEditingController(text: (row?['status'] ?? 'Active') as String);
     final formKey = GlobalKey<FormState>();
     final isCourse = widget.kind == 'courses';
@@ -136,6 +138,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
               ],
               onChanged: (v) => btype = v ?? '',
             ),
+            TextFormField(controller: mfee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Monthly fee (INR)')),
           ],
           if (isStudent || widget.kind == 'teachers' || isBatch)
             TextFormField(controller: status, decoration: const InputDecoration(labelText: 'Status (Active / Inactive)')),
@@ -150,7 +153,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
     final payload = <String, dynamic>{'name': name.text.trim()};
     if (widget.kind == 'students' || widget.kind == 'teachers') payload['contact'] = secondary.text.trim();
     if (isCourse) payload['description'] = secondary.text.trim();
-    if (isBatch) { payload['course_label'] = code.text.trim(); payload['teacher_label'] = secondary.text.trim(); payload['timing'] = timing.text.trim(); payload['batch_type'] = btype; }
+    if (isBatch) { payload['course_label'] = code.text.trim(); payload['teacher_label'] = secondary.text.trim(); payload['timing'] = timing.text.trim(); payload['batch_type'] = btype; payload['monthly_fee'] = double.tryParse(mfee.text.trim()) ?? 0; }
     if (isStudent || widget.kind == 'teachers' || isBatch) payload['status'] = status.text.trim().isEmpty ? 'Active' : status.text.trim();
     try {
       if (row == null) { await _db.from(table).insert(payload); }
@@ -200,6 +203,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                     if ((r['teacher_label'] ?? '').toString().isNotEmpty) 'Teacher: ${r['teacher_label']}',
                     if ((r['timing'] ?? '').toString().isNotEmpty) 'Timing: ${r['timing']}',
                     if ((r['batch_type'] ?? '').toString().isNotEmpty) 'Batch: ${r['batch_type']}',
+                    if (r['monthly_fee'] is num && (r['monthly_fee'] as num) > 0) 'Fee: ₹${r['monthly_fee']} / month',
                     if ((r['description'] ?? '').toString().isNotEmpty) r['description'].toString(),
                     if ((r['status'] ?? '').toString().isNotEmpty) r['status'].toString(),
                   ].join(' • ');

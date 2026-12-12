@@ -52,9 +52,14 @@ class _SignupScreenState extends State<SignupScreen> {
       _error = null;
     });
     try {
-      await Supabase.instance.client.auth
+      final res = await Supabase.instance.client.auth
           .signUp(email: email, password: password, data: {'full_name': name});
       if (!mounted) return;
+      if (res.session != null) {
+        // Signed in straight away: close this page, the app opens the student dashboard.
+        Navigator.of(context).popUntil((r) => r.isFirst);
+        return;
+      }
       setState(() => _done = true);
     } on AuthException catch (e) {
       if (!mounted) return;
@@ -96,7 +101,7 @@ class _SignupScreenState extends State<SignupScreen> {
         ),
         const SizedBox(height: 10),
         Text(
-          context.tr('su.done_b'),
+          context.tr('su.done_b2'),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),

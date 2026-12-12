@@ -8,8 +8,9 @@ import 'signup_screen.dart';
 import 'theme.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.initialRole = AppRole.student});
+  const LoginScreen({super.key, this.initialRole = AppRole.student, this.staff = false});
   final AppRole initialRole;
+  final bool staff;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -26,7 +27,9 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _role = widget.initialRole;
+    _role = widget.staff
+        ? (widget.initialRole == AppRole.student ? AppRole.teacher : widget.initialRole)
+        : AppRole.student;
     _error = loginError.value;
     loginError.value = null;
   }
@@ -87,10 +90,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Image.asset('assets/logo.png', height: 190),
                   const SizedBox(height: 20),
+                  if (widget.staff)
                   SegmentedButton<AppRole>(
                     showSelectedIcon: false,
                     segments: [
-                      ButtonSegment(value: AppRole.student, label: Text(context.tr('role.student'))),
                       ButtonSegment(value: AppRole.teacher, label: Text(context.tr('role.teacher'))),
                       ButtonSegment(value: AppRole.admin, label: Text(context.tr('role.admin'))),
                     ],

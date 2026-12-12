@@ -8,6 +8,7 @@ import 'theme.dart';
 import 'management_screens.dart';
 import 'study_material_screen.dart';
 import 'approvals_screen.dart';
+import 'users_screen.dart';
 import 'applications_screen.dart';
 import 'attendance_screen.dart';
 import 'enrollment_screen.dart';
@@ -27,7 +28,7 @@ class _Item {
 
 const _adminItems = [
   _Item('Quran Majeed', Icons.menu_book, 0),
-  _Item('Approvals', Icons.how_to_reg_outlined, 5),
+  _Item('Users', Icons.manage_accounts_outlined, 5),
   _Item('Applications', Icons.inbox_outlined, 6),
   _Item('Students', Icons.school_outlined, 2),
   _Item('Teachers', Icons.person_outline, 2),
@@ -75,6 +76,7 @@ class DashboardScreen extends StatelessWidget {
       };
 
   Widget? _page(_Item item) => switch (item.title) {
+        'Users' => const UsersScreen(),
         'Approvals' => const ApprovalsScreen(),
         'Applications' => const ApplicationsScreen(),
         'Certificates' => CertificatesScreen(role: role),
@@ -166,9 +168,39 @@ class DashboardScreen extends StatelessWidget {
             icon: const Icon(Icons.logout),
             onPressed: () => Supabase.instance.client.auth.signOut(),
           ),
+          if (role != AppRole.admin)
+            PopupMenuButton<String>(
+              iconColor: AqaColors.cream,
+              onSelected: (_) => _deleteAccount(context),
+              itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(context.tr('acct.delete')))],
+            ),
         ],
       ),
     );
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.tr('acct.delete')),
+        content: Text(ctx.tr('acct.confirm')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.tr('btn.back'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(ctx.tr('acct.delete'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await Supabase.instance.client.rpc('delete_my_account');
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      return;
+    }
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (_) {}
   }
 
   Widget _tile(BuildContext context, _Item item, Color tint) {

@@ -268,6 +268,8 @@ const Map<String, List<String>> _t = {
   'chip.teaches': ["Teaches Ilm-ul-Tajweed (Riwayat-e-Hafs)", "Ilm-ul-Tajweed (Riwayat-e-Hafs) padhate hain", "علم التجوید (روایتِ حفص) پڑھاتے ہیں"],
   'meet.teacher': ["Meet your teacher", "Apne ustaad se milein", "اپنے استاد سے ملیں"],
   'read_more': ["Read more", "Aur parhein", "مزید پڑھیں"],
+  'acct.delete': ["Delete my account", "Mera account delete karein", "میرا اکاؤنٹ حذف کریں"],
+  'acct.confirm': ["Your account and login will be deleted permanently. This cannot be undone.", "Aap ka account hamesha ke liye delete ho jayega. Ye wapas nahi ho sakta.", "آپ کا اکاؤنٹ ہمیشہ کے لیے حذف ہو جائے گا۔ یہ واپس نہیں ہو سکتا۔"],
   'whatsapp': ["WhatsApp", "WhatsApp", "واٹس ایپ"],
   'instagram': ["Instagram", "Instagram", "انسٹاگرام"],
   'share.friend': ["Share with a friend", "Dost ko share karein", "دوست کے ساتھ شیئر کریں"],
@@ -343,6 +345,9 @@ const Map<String, List<String>> _t = {
     "Academy admin aap ka account dekh kar manzoor karega. Manzoori ke baad isi email aur password se Student ke taur par login karein.",
     "اکیڈمی ایڈمن آپ کا اکاؤنٹ دیکھ کر منظور کرے گا۔ منظوری کے بعد اسی ای میل اور پاس ورڈ سے طالب علم کے طور پر لاگ اِن کریں۔"
   ],
+  'su.done_b2': ["Your account is created. If you are asked to confirm your email, do that first, then log in as Student.", "Aap ka account ban gaya. Agar email confirm karne ko kahein to pehle wo karein, phir Student ke taur par login karein.", "آپ کا اکاؤنٹ بن گیا۔ اگر ای میل تصدیق کرنے کو کہا جائے تو پہلے وہ کریں، پھر طالب علم کے طور پر لاگ اِن کریں۔"],
+  'more.staff': ["Staff login (teachers & admin)", "Staff login (teachers aur admin)", "اسٹاف لاگ اِن (اساتذہ اور ایڈمن)"],
+  'tile.Users': ["Users", "Users", "صارفین"],
   'su.back': ["Back to login", "Login par wapas", "لاگ اِن پر واپس"],
 
   // verify certificate

@@ -64,6 +64,17 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
     }
   }
 
+  Future<void> _createStudent(Map<String, dynamic> r) async {
+    try {
+      await _c.from('academy_students').insert({'name': r['full_name'], 'contact': r['phone'], 'status': 'Active'});
+      await _c.from('applications').update({'status': 'enrolled'}).eq('id', r['id']);
+      _msg('Student record created. Link the login and batch in Enrollment.');
+      await _load();
+    } catch (e) {
+      _msg('Failed: $e');
+    }
+  }
+
   Future<void> _delete(Map<String, dynamic> r) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -146,6 +157,12 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
                                 Text(when.length >= 10 ? when.substring(0, 10) : when,
                                     style: const TextStyle(fontSize: 11)),
                                 const SizedBox(height: 6),
+                                if (status != 'enrolled')
+                                  TextButton.icon(
+                                    onPressed: () => _createStudent(r),
+                                    icon: const Icon(Icons.person_add_alt_1, size: 18),
+                                    label: const Text('Create student record'),
+                                  ),
                                 Row(children: [
                                   IconButton(
                                     tooltip: 'WhatsApp',
