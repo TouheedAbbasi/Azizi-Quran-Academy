@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';import 'l10n.dart';
+
 import 'package:pdfx/pdfx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,7 +15,7 @@ class QuranScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Holy Quran')),
+        appBar: AppBar(title: Text(context.tr('quran.title')), actions: const [LangMenuButton()]),
         body: const QuranBody(),
       );
 }
@@ -82,14 +83,14 @@ class _QuranBodyState extends State<QuranBody> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Continue reading',
-                                      style: TextStyle(color: AqaColors.gold, fontSize: 12)),
+                                  Text(context.tr('quran.continue'),
+                                      style: const TextStyle(color: AqaColors.gold, fontSize: 12)),
                                   Text(
-                                    'Para $_lastPara · ${quranParas[_lastPara! - 1].english}',
+                                    '${context.tr('quran.para')} $_lastPara · ${quranParas[_lastPara! - 1].english}',
                                     style: const TextStyle(
                                         color: AqaColors.cream, fontWeight: FontWeight.w700, fontSize: 16),
                                   ),
-                                  Text('Page $_lastPage',
+                                  Text('${context.tr('quran.page')} $_lastPage',
                                       style: const TextStyle(color: AqaColors.cream, fontSize: 12)),
                                 ],
                               ),
@@ -101,9 +102,9 @@ class _QuranBodyState extends State<QuranBody> {
                     ),
                   ),
                 const SizedBox(height: 12),
-                const Text('All 30 Paras',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AqaColors.green)),
-                const Text('Free to read. No login needed.', style: TextStyle(fontSize: 12)),
+                Text(context.tr('quran.all'),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AqaColors.green)),
+                Text(context.tr('quran.free'), style: const TextStyle(fontSize: 12)),
               ],
             ),
           ),
@@ -221,7 +222,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         title: Column(
           children: [
             Text(p.arabic, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 18)),
-            Text('Para ${p.no} · ${p.english}', style: const TextStyle(fontSize: 12)),
+            Text('${context.tr('quran.para')} ${p.no} · ${p.english}', style: const TextStyle(fontSize: 12)),
           ],
         ),
       ),
@@ -250,14 +251,14 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               TextButton.icon(
                 onPressed: _para > 1 ? () => _goPara(_para - 1) : null,
                 icon: const Icon(Icons.chevron_left),
-                label: const Text('Prev para'),
+                label: Text(context.tr('quran.prev')),
               ),
-              Text(_pages == 0 ? '' : 'Page $_page / $_pages',
+              Text(_pages == 0 ? '' : '${context.tr('quran.page')} $_page / $_pages',
                   style: const TextStyle(fontWeight: FontWeight.w600)),
               TextButton.icon(
                 onPressed: _para < quranParas.length ? () => _goPara(_para + 1) : null,
                 icon: const Icon(Icons.chevron_right),
-                label: const Text('Next para'),
+                label: Text(context.tr('quran.next')),
                 iconAlignment: IconAlignment.end,
               ),
             ],

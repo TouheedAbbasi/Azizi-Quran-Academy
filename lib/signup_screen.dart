@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'theme.dart';
@@ -35,15 +36,15 @@ class _SignupScreenState extends State<SignupScreen> {
     final email = _email.text.trim();
     final password = _password.text;
     if (name.isEmpty || email.isEmpty) {
-      setState(() => _error = 'Enter your full name and email.');
+      setState(() => _error = context.tr('su.err_name'));
       return;
     }
     if (password.length < 8) {
-      setState(() => _error = 'Password must be at least 8 characters.');
+      setState(() => _error = context.tr('su.err_len'));
       return;
     }
     if (password != _confirm.text) {
-      setState(() => _error = 'Passwords do not match.');
+      setState(() => _error = context.tr('su.err_match'));
       return;
     }
     setState(() {
@@ -60,7 +61,7 @@ class _SignupScreenState extends State<SignupScreen> {
       setState(() => _error = e.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Could not connect. Check your internet.');
+      setState(() => _error = context.tr('login.err_net'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -69,7 +70,7 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Student Registration')),
+      appBar: AppBar(title: Text(context.tr('su.title')), actions: const [LangMenuButton()]),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -89,20 +90,19 @@ class _SignupScreenState extends State<SignupScreen> {
       children: [
         const Icon(Icons.check_circle_outline, size: 72, color: AqaColors.green),
         const SizedBox(height: 16),
-        const Text(
-          'Registration received',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        Text(
+          context.tr('su.done_t'),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 10),
-        const Text(
-          'The academy admin will review and approve your account. '
-          'After approval, log in as Student with this email and password.',
+        Text(
+          context.tr('su.done_b'),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Back to login'),
+          child: Text(context.tr('su.back')),
         ),
       ],
     );
@@ -114,31 +114,31 @@ class _SignupScreenState extends State<SignupScreen> {
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-              labelText: 'Full name', prefixIcon: Icon(Icons.person_outline)),
+          decoration: InputDecoration(
+              labelText: context.tr('f.name'), prefixIcon: const Icon(Icons.person_outline)),
         ),
         const SizedBox(height: 14),
         TextField(
           controller: _email,
           keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(
-              labelText: 'Email', prefixIcon: Icon(Icons.email_outlined)),
+          decoration: InputDecoration(
+              labelText: context.tr('login.email'), prefixIcon: const Icon(Icons.email_outlined)),
         ),
         const SizedBox(height: 14),
         TextField(
           controller: _password,
           obscureText: true,
-          decoration: const InputDecoration(
-              labelText: 'Password (min 8 characters)',
-              prefixIcon: Icon(Icons.lock_outline)),
+          decoration: InputDecoration(
+              labelText: context.tr('su.pw'),
+              prefixIcon: const Icon(Icons.lock_outline)),
         ),
         const SizedBox(height: 14),
         TextField(
           controller: _confirm,
           obscureText: true,
-          decoration: const InputDecoration(
-              labelText: 'Confirm password',
-              prefixIcon: Icon(Icons.lock_outline)),
+          decoration: InputDecoration(
+              labelText: context.tr('su.confirm'),
+              prefixIcon: const Icon(Icons.lock_outline)),
         ),
         if (_error != null) ...[
           const SizedBox(height: 14),
@@ -155,7 +155,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   width: 22,
                   child: CircularProgressIndicator(
                       strokeWidth: 2.5, color: AqaColors.cream))
-              : const Text('Register as Student'),
+              : Text(context.tr('su.btn')),
         ),
       ],
     );

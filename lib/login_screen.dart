@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'certificates_screen.dart';
@@ -41,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = _email.text.trim();
     final password = _password.text;
     if (email.isEmpty || password.isEmpty) {
-      setState(() => _error = 'Enter your email and password.');
+      setState(() => _error = context.tr('login.err_empty'));
       return;
     }
     setState(() {
@@ -61,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (_) {
       expectedRole.value = null;
       if (!mounted) return;
-      setState(() => _error = 'Could not connect. Check your internet.');
+      setState(() => _error = context.tr('login.err_net'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -71,7 +72,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Login'),
+        title: Text(context.tr('login.title')),
+        actions: const [LangMenuButton()],
         backgroundColor: AqaColors.cream,
         foregroundColor: AqaColors.green,
       ),
@@ -87,10 +89,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
                   SegmentedButton<AppRole>(
                     showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: AppRole.student, label: Text('Student')),
-                      ButtonSegment(value: AppRole.teacher, label: Text('Teacher')),
-                      ButtonSegment(value: AppRole.admin, label: Text('Admin')),
+                    segments: [
+                      ButtonSegment(value: AppRole.student, label: Text(context.tr('role.student'))),
+                      ButtonSegment(value: AppRole.teacher, label: Text(context.tr('role.teacher'))),
+                      ButtonSegment(value: AppRole.admin, label: Text(context.tr('role.admin'))),
                     ],
                     selected: {_role},
                     onSelectionChanged: (s) => setState(() => _role = s.first),
@@ -100,9 +102,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.email_outlined),
+                    decoration: InputDecoration(
+                      labelText: context.tr('login.email'),
+                      prefixIcon: const Icon(Icons.email_outlined),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -112,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     autofillHints: const [AutofillHints.password],
                     onSubmitted: (_) => _login(),
                     decoration: InputDecoration(
-                      labelText: 'Password',
+                      labelText: context.tr('login.password'),
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(_hidePassword
@@ -141,18 +143,18 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: CircularProgressIndicator(
                                 strokeWidth: 2.5, color: AqaColors.cream),
                           )
-                        : Text('Login as ${roleLabel(_role)}'),
+                        : Text(context.tr('login.btn')),
                   ),
                   const SizedBox(height: 8),
                   if (_role == AppRole.student)
                     TextButton(
                       onPressed: () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const SignupScreen())),
-                      child: const Text('New student? Register here'),
+                      child: Text(context.tr('more.register')),
                     ),
                   TextButton(
                     onPressed: () => showVerifyDialog(context),
-                    child: const Text('Verify a certificate'),
+                    child: Text(context.tr('more.verify')),
                   ),
                 ],
               ),

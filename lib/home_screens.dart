@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'roles.dart';
@@ -6,6 +7,7 @@ import 'theme.dart';
 import 'management_screens.dart';
 import 'study_material_screen.dart';
 import 'approvals_screen.dart';
+import 'applications_screen.dart';
 import 'attendance_screen.dart';
 import 'enrollment_screen.dart';
 import 'fees_screen.dart';
@@ -24,6 +26,7 @@ class _Item {
 const _adminItems = [
   _Item('Quran Majeed', Icons.menu_book, 0),
   _Item('Approvals', Icons.how_to_reg_outlined, 5),
+  _Item('Applications', Icons.inbox_outlined, 6),
   _Item('Students', Icons.school_outlined, 2),
   _Item('Teachers', Icons.person_outline, 2),
   _Item('Courses & Batches', Icons.menu_book_outlined, 2),
@@ -73,10 +76,11 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Azizi Quran Academy'),
+        title: Text(context.tr('app.name')),
         actions: [
+          const LangMenuButton(),
           IconButton(
-            tooltip: 'Log out',
+            tooltip: context.tr('logout'),
             icon: const Icon(Icons.logout),
             onPressed: () => Supabase.instance.client.auth.signOut(),
           ),
@@ -96,7 +100,7 @@ class DashboardScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Assalamu Alaikum',
+                        Text(context.tr('greet'),
                             style: Theme.of(context).textTheme.bodyMedium),
                         Text(name,
                             maxLines: 1,
@@ -107,7 +111,7 @@ class DashboardScreen extends StatelessWidget {
                                 ?.copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         Chip(
-                          label: Text(roleLabel(role)),
+                          label: Text(context.tr('role.${role.name}')),
                           backgroundColor: AqaColors.gold.withValues(alpha: 0.2),
                           side: BorderSide.none,
                           visualDensity: VisualDensity.compact,
@@ -135,6 +139,7 @@ class DashboardScreen extends StatelessWidget {
                     onTap: () {
                       final Widget? page = switch (item.title) {
                         'Approvals' => const ApprovalsScreen(),
+                        'Applications' => const ApplicationsScreen(),
                         'Certificates' => CertificatesScreen(role: role),
                         'Notifications' => NotificationsScreen(role: role),
                         'Quran Majeed' => const QuranScreen(),
@@ -154,7 +159,7 @@ class DashboardScreen extends StatelessWidget {
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()
                           ..showSnackBar(SnackBar(
-                            content: Text('${item.title}: coming in Phase ${item.phase}'),
+                            content: Text('${context.tr('tile.${item.title}')}: ${context.tr('soon')}'),
                           ));
                       }
                     },
@@ -163,7 +168,7 @@ class DashboardScreen extends StatelessWidget {
                       children: [
                         Icon(item.icon, size: 34, color: AqaColors.green),
                         const SizedBox(height: 8),
-                        Text(item.title,
+                        Text(context.tr('tile.${item.title}'),
                             textAlign: TextAlign.center,
                             style: const TextStyle(fontWeight: FontWeight.w600)),
                       ],

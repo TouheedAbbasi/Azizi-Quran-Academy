@@ -34,6 +34,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return (data as List).length;
   }
 
+  Future<String> _safeCount(String t, String c, Object v) async {
+    try {
+      return '${await _count(t, c, v)}';
+    } catch (_) {
+      return '-';
+    }
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -69,6 +77,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         MapEntry('Certificates issued', '${await _count('certificates')}'),
         MapEntry('Books published', '${await _count('academy_materials', 'is_published', true)}'),
         MapEntry('Pending approvals', '${await _count('profiles', 'approval', 'pending')}'),
+        MapEntry('New applications', await _safeCount('applications', 'status', 'new')),
       ];
       if (!mounted) return;
       setState(() {

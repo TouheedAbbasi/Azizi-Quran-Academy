@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_gate.dart';
+import 'l10n.dart';
 import 'public_shell.dart';
 import 'theme.dart';
 
@@ -18,35 +19,42 @@ Future<void> main() async {
   runApp(AqaApp(configured: configured));
 }
 
-class AqaApp extends StatelessWidget {
+class AqaApp extends StatefulWidget {
   const AqaApp({super.key, required this.configured});
   final bool configured;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Azizi Quran Academy',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: configured ? const AuthGate() : const PublicShell(loginEnabled: false),
-    );
-  }
+  State<AqaApp> createState() => _AqaAppState();
 }
 
-class ConfigMissingScreen extends StatelessWidget {
-  const ConfigMissingScreen({super.key});
+class _AqaAppState extends State<AqaApp> {
+  final _lang = LangController();
+
+  @override
+  void initState() {
+    super.initState();
+    _lang.load();
+  }
+
+  @override
+  void dispose() {
+    _lang.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'App is not configured.\nSUPABASE_URL and SUPABASE_ANON_KEY are missing from the build.',
-            textAlign: TextAlign.center,
-          ),
+    return LangScope(
+      controller: _lang,
+      child: MaterialApp(
+        title: 'Azizi Quran Academy',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        builder: (context, child) => Directionality(
+          textDirection: context.lang == Lang.ur ? TextDirection.rtl : TextDirection.ltr,
+          child: child!,
         ),
+        home: widget.configured ? const AuthGate() : const PublicShell(loginEnabled: false),
       ),
     );
   }

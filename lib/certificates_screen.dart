@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart' show PdfColor, PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'roles.dart';
@@ -382,13 +383,13 @@ Future<void> showVerifyDialog(BuildContext context) async {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => AlertDialog(
-        title: const Text('Verify certificate'),
+        title: Text(ctx.tr('v.title')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
             controller: ctl,
             textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(
-                labelText: 'Certificate number', hintText: 'AQA-2026-000001-XXXXXX'),
+            decoration: InputDecoration(
+                labelText: ctx.tr('v.label'), hintText: 'AQA-2026-000001-XXXXXX'),
           ),
           if (result != null)
             Padding(
@@ -396,7 +397,7 @@ Future<void> showVerifyDialog(BuildContext context) async {
                 child: Text(result!, textAlign: TextAlign.center)),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('v.close'))),
           FilledButton(
             onPressed: loading
                 ? null
@@ -407,17 +408,17 @@ Future<void> showVerifyDialog(BuildContext context) async {
                       final r = await Supabase.instance.client.rpc('verify_certificate',
                           params: {'p_cert_no': ctl.text.trim().toUpperCase()});
                       text = r == null
-                          ? 'No certificate found with this number.'
-                          : 'VALID CERTIFICATE\n${r['student_name']}\n${r['course']}\nIssued: ${r['issued_on']}';
+                          ? ctx.tr('v.none')
+                          : '${ctx.tr('v.valid')}\n${r['student_name']}\n${r['course']}\n${ctx.tr('v.issued')}: ${r['issued_on']}';
                     } catch (_) {
-                      text = 'Could not verify. Check your internet.';
+                      text = ctx.tr('v.err');
                     }
                     setS(() {
                       result = text;
                       loading = false;
                     });
                   },
-            child: const Text('Verify'),
+            child: Text(ctx.tr('v.btn')),
           ),
         ],
       ),
