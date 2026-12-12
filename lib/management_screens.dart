@@ -103,8 +103,10 @@ class _RecordsScreenState extends State<RecordsScreen> {
   Future<void> _edit([Map<String, dynamic>? row]) async {
     if (widget.role != AppRole.admin) return;
     final name = TextEditingController(text: (row?['name'] ?? '') as String);
-    final secondary = TextEditingController(text: (row?['detail'] ?? '') as String);
-    final code = TextEditingController(text: (row?['code'] ?? '') as String);
+    final secondary = TextEditingController(text: (row?['contact'] ?? row?['description'] ?? row?['teacher_label'] ?? row?['detail'] ?? '').toString());
+    final code = TextEditingController(text: (row?['course_label'] ?? row?['code'] ?? '').toString());
+    final timing = TextEditingController(text: (row?['timing'] ?? '').toString());
+    String btype = (row?['batch_type'] ?? '').toString();
     final status = TextEditingController(text: (row?['status'] ?? 'Active') as String);
     final formKey = GlobalKey<FormState>();
     final isCourse = widget.kind == 'courses';
@@ -124,6 +126,16 @@ class _RecordsScreenState extends State<RecordsScreen> {
           if (isBatch) ...[
             TextFormField(controller: code, decoration: const InputDecoration(labelText: 'Course name / course ID')),
             TextFormField(controller: secondary, decoration: const InputDecoration(labelText: 'Teacher name / teacher ID')),
+            TextFormField(controller: timing, decoration: const InputDecoration(labelText: 'Class timing (e.g. 6:00-7:00 PM IST)')),
+            DropdownButtonFormField<String>(
+              value: btype.isEmpty ? null : btype,
+              decoration: const InputDecoration(labelText: 'Batch type'),
+              items: const [
+                DropdownMenuItem(value: 'half', child: Text('Half batch (1-6 students)')),
+                DropdownMenuItem(value: 'full', child: Text('Full batch (7-12 students)')),
+              ],
+              onChanged: (v) => btype = v ?? '',
+            ),
           ],
           if (isStudent || widget.kind == 'teachers' || isBatch)
             TextFormField(controller: status, decoration: const InputDecoration(labelText: 'Status (Active / Inactive)')),
@@ -138,7 +150,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
     final payload = <String, dynamic>{'name': name.text.trim()};
     if (widget.kind == 'students' || widget.kind == 'teachers') payload['contact'] = secondary.text.trim();
     if (isCourse) payload['description'] = secondary.text.trim();
-    if (isBatch) { payload['course_label'] = code.text.trim(); payload['teacher_label'] = secondary.text.trim(); }
+    if (isBatch) { payload['course_label'] = code.text.trim(); payload['teacher_label'] = secondary.text.trim(); payload['timing'] = timing.text.trim(); payload['batch_type'] = btype; }
     if (isStudent || widget.kind == 'teachers' || isBatch) payload['status'] = status.text.trim().isEmpty ? 'Active' : status.text.trim();
     try {
       if (row == null) { await _db.from(table).insert(payload); }
@@ -186,6 +198,8 @@ class _RecordsScreenState extends State<RecordsScreen> {
                     if ((r['contact'] ?? '').toString().isNotEmpty) r['contact'].toString(),
                     if ((r['course_label'] ?? '').toString().isNotEmpty) 'Course: ${r['course_label']}',
                     if ((r['teacher_label'] ?? '').toString().isNotEmpty) 'Teacher: ${r['teacher_label']}',
+                    if ((r['timing'] ?? '').toString().isNotEmpty) 'Timing: ${r['timing']}',
+                    if ((r['batch_type'] ?? '').toString().isNotEmpty) 'Batch: ${r['batch_type']}',
                     if ((r['description'] ?? '').toString().isNotEmpty) r['description'].toString(),
                     if ((r['status'] ?? '').toString().isNotEmpty) r['status'].toString(),
                   ].join(' • ');

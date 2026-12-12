@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 class Course {
   const Course({
     required this.id,
+    required this.fee,
     required this.icon,
     required this.name,
     required this.desc,
     required this.points,
   });
   final String id;
+  final int fee; // monthly fee in INR
   final IconData icon;
   final List<String> name;
   final List<String> desc;
@@ -19,6 +21,7 @@ class Course {
 const academyCourses = <Course>[
   Course(
     id: 'madani_qaida',
+    fee: 399,
     icon: Icons.abc,
     name: ['Madani Qaida', 'Madani Qaida', 'مدنی قاعدہ'],
     desc: [
@@ -34,6 +37,7 @@ const academyCourses = <Course>[
   ),
   Course(
     id: 'quran_nazra',
+    fee: 499,
     icon: Icons.menu_book,
     name: ['Quran Nazra', 'Quran Nazra', 'قرآن ناظرہ'],
     desc: [
@@ -49,6 +53,7 @@ const academyCourses = <Course>[
   ),
   Course(
     id: 'hifz',
+    fee: 999,
     icon: Icons.auto_stories,
     name: ['Hifz-ul-Quran', 'Hifz-ul-Quran', 'حفظ القرآن'],
     desc: [
@@ -64,6 +69,7 @@ const academyCourses = <Course>[
   ),
   Course(
     id: 'tajweed',
+    fee: 699,
     icon: Icons.record_voice_over,
     name: ['Ilm-ul-Tajweed (Riwayat-e-Hafs)', 'Ilm-ul-Tajweed (Riwayat-e-Hafs)', 'علم التجوید (روایتِ حفص)'],
     desc: [
@@ -78,3 +84,5 @@ const academyCourses = <Course>[
     ],
   ),
 ];
+
+const kAdmissionFee = 100; // one-time, INR

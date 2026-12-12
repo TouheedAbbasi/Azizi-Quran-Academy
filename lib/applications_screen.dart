@@ -140,6 +140,8 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
                                 if ((r['guardian_name'] ?? '').toString().isNotEmpty)
                                   Text('Guardian: ${r['guardian_name']}'),
                                 if (courses.isNotEmpty) Text('Courses: $courses'),
+                                if ((r['batch_type'] ?? '').toString().isNotEmpty) Text('Batch: ${r['batch_type']}'),
+                                if ((r['timing'] ?? '').toString().isNotEmpty) Text('Timing: ${r['timing']}'),
                                 if (msg.isNotEmpty) Text('"$msg"'),
                                 Text(when.length >= 10 ? when.substring(0, 10) : when,
                                     style: const TextStyle(fontSize: 11)),

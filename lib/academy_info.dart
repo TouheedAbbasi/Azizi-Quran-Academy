@@ -5,6 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 const kWhatsAppDigits = '919234695027';
 const kWhatsAppDisplay = '+919234695027';
 const kInstagram = 'aziziquranacademy';
+// UPI details for fee payments (from the academy's PhonePe QR).
+const kUpiId = '9234695027-2@ybl';
+const kUpiName = 'Abdul Rab';
 const kEmail = 'aziziquranacademy@gmail.com';
 
 Future<bool> openUrl(String url) async {

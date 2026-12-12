@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'about_screen.dart';
+import 'about_screen.dart' show kFounderPhoto;
 import 'academy_info.dart';
 import 'apply_screen.dart';
 import 'certificates_screen.dart' show showVerifyDialog;
@@ -202,6 +203,8 @@ class _HomeTab extends StatelessWidget {
                 ),
               ),
             ),
+          _title(context.tr('meet.teacher')),
+          _teacherTile(context),
           _title(context.tr('faq.title')),
           for (var i = 1; i <= 3; i++)
             Padding(
@@ -222,7 +225,7 @@ class _HomeTab extends StatelessWidget {
             ),
           _title(context.tr('courses.title'), onMore: () => onGo(2), moreLabel: context.tr('see_all')),
           SizedBox(
-            height: 150,
+            height: 176,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -246,6 +249,9 @@ class _HomeTab extends StatelessWidget {
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontWeight: FontWeight.w800, color: AqaColors.green)),
+                          const SizedBox(height: 6),
+                          Text('₹${c.fee} ${context.tr('fees.month')}',
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF9A6B1C))),
                         ]),
                       ),
                     ),
@@ -278,6 +284,38 @@ class _HomeTab extends StatelessWidget {
       ),
     );
   }
+
+  Widget _teacherTile(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _push(context, const AboutScreen()),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                CircleAvatar(
+                  radius: 36,
+                  backgroundColor: AqaColors.gold,
+                  child: CircleAvatar(radius: 33, backgroundImage: const AssetImage(kFounderPhoto)),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(context.tr('t1.name'),
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AqaColors.green)),
+                    Text(context.tr('t1.role'),
+                        style: const TextStyle(color: AqaColors.gold, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(context.tr('read_more'), style: const TextStyle(fontSize: 12.5)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right),
+              ]),
+            ),
+          ),
+        ),
+      );
 
   Widget _hero(BuildContext context) {
     return Container(
@@ -422,6 +460,26 @@ class _CoursesTab extends StatelessWidget {
           children: [
             Text(context.tr('courses.sub'), style: const TextStyle(fontSize: 14.5, height: 1.5)),
             const SizedBox(height: 14),
+            Card(
+              color: AqaColors.green,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(context.tr('fees.admission'),
+                      style: const TextStyle(color: AqaColors.gold, fontWeight: FontWeight.w800, fontSize: 15)),
+                  const SizedBox(height: 10),
+                  Text(context.tr('batch.title'),
+                      style: const TextStyle(color: AqaColors.cream, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text('• ${context.tr('batch.half')}', style: const TextStyle(color: AqaColors.cream)),
+                  Text('• ${context.tr('batch.full')}', style: const TextStyle(color: AqaColors.cream)),
+                  const SizedBox(height: 6),
+                  Text(context.tr('batch.same'),
+                      style: TextStyle(color: AqaColors.cream.withValues(alpha: 0.85), fontSize: 12.5)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 14),
             for (final c in academyCourses)
               Card(
                 clipBehavior: Clip.antiAlias,
@@ -434,6 +492,8 @@ class _CoursesTab extends StatelessWidget {
                   leading: Icon(c.icon, color: AqaColors.gold),
                   title: Text(pick(context, c.name),
                       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AqaColors.green)),
+                  subtitle: Text('₹${c.fee} ${context.tr('fees.month')}',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF9A6B1C))),
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   children: [

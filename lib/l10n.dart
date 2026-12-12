@@ -51,6 +51,9 @@ extension TrX on BuildContext {
   }
 }
 
+/// English text for a key (used when saving data for the admin).
+String trEn(String key) => _t[key]?[0] ?? key;
+
 /// Picks the right entry from a [en, hi, ur] list.
 String pick(BuildContext c, List<String> v) => v[c.lang.index];
 
@@ -226,6 +229,45 @@ const Map<String, List<String>> _t = {
   'live.none_student': ["No classes yet. Ask the academy to add you to a batch.", "Abhi koi class nahi. Academy se batch mein shamil karne ko kahein.", "ابھی کوئی کلاس نہیں۔ اکیڈمی سے بیچ میں شامل کرنے کو کہیں۔"],
   'live.at': ["Starts", "Shuru hoti hai", "آغاز"],
   'live.dur': ["min", "minute", "منٹ"],
+  'pay.title': ["Pay fee", "Fees ada karein", "فیس ادا کریں"],
+  'pay.outstanding': ["Outstanding", "Baaqi raqam", "بقایا رقم"],
+  'pay.scan': ["Scan with any UPI app (PhonePe, Google Pay, Paytm…)", "Kisi bhi UPI app (PhonePe, Google Pay, Paytm…) se scan karein", "کسی بھی UPI ایپ (فون پے، گوگل پے، پے ٹی ایم…) سے اسکین کریں"],
+  'pay.btn': ["Pay with UPI app", "UPI app se pay karein", "UPI ایپ سے ادا کریں"],
+  'pay.copy': ["Copy UPI ID", "UPI ID copy karein", "UPI آئی ڈی کاپی کریں"],
+  'pay.copied': ["UPI ID copied", "UPI ID copy ho gayi", "UPI آئی ڈی کاپی ہو گئی"],
+  'pay.hint_fail': ["If the app says the payment is declined, copy the UPI ID and pay manually.", "Agar app payment decline kare to UPI ID copy kar ke khud pay karein.", "اگر ایپ ادائیگی رد کرے تو UPI آئی ڈی کاپی کر کے خود ادا کریں۔"],
+  'pay.after': ["After paying, enter the amount and the UTR / transaction ID below. The academy will verify it.", "Pay karne ke baad raqam aur UTR / transaction ID neeche likhein. Academy check kar legi.", "ادائیگی کے بعد رقم اور UTR / ٹرانزیکشن آئی ڈی نیچے لکھیں۔ اکیڈمی تصدیق کرے گی۔"],
+  'pay.amount': ["Amount paid", "Ada ki hui raqam", "ادا کی گئی رقم"],
+  'pay.utr': ["UTR / Transaction ID", "UTR / Transaction ID", "UTR / ٹرانزیکشن آئی ڈی"],
+  'pay.submit': ["I have paid", "Maine pay kar diya", "میں نے ادا کر دیا"],
+  'pay.err': ["Enter a valid amount and the UTR (at least 6 characters).", "Sahih raqam aur UTR (kam az kam 6 huroof) likhein.", "درست رقم اور UTR (کم از کم 6 حروف) لکھیں۔"],
+  'pay.dup': ["This UTR was already submitted.", "Ye UTR pehle hi bheji ja chuki hai.", "یہ UTR پہلے ہی جمع ہو چکی ہے۔"],
+  'pay.sent': ["Payment submitted. The academy will verify it.", "Payment jama ho gayi. Academy tasdeeq karegi.", "ادائیگی جمع ہو گئی۔ اکیڈمی تصدیق کرے گی۔"],
+  'pay.intl': ["Outside India? Message us on WhatsApp for payment options.", "India se bahar hain? Payment ke tareeqon ke liye WhatsApp par likhein.", "بھارت سے باہر ہیں؟ ادائیگی کے طریقوں کے لیے واٹس ایپ پر لکھیں۔"],
+  'fees.title': ["Course fees", "Course ki fees", "کورس کی فیس"],
+  'fees.month': ["per month", "har mahine", "ماہانہ"],
+  'fees.admission': ["Admission fee: ₹100 (one-time)", "Admission fee: ₹100 (sirf ek baar)", "داخلہ فیس: ₹100 (صرف ایک بار)"],
+  'batch.title': ["Batch types", "Batch ki qismein", "بیچ کی اقسام"],
+  'batch.half': ["Half batch: 1–6 students", "Half batch: 1–6 students", "ہاف بیچ: 1 تا 6 طلبہ"],
+  'batch.full': ["Full batch: 7–12 students", "Full batch: 7–12 students", "فل بیچ: 7 تا 12 طلبہ"],
+  'batch.same': ["Both batches have the same fees.", "Dono batches ki fees ek jaisi hai.", "دونوں بیچز کی فیس ایک جیسی ہے۔"],
+  'f.batch': ["Batch type", "Batch ki qism", "بیچ کی قسم"],
+  'f.timing': ["Preferred class timing (IST)", "Pasandeeda class ka waqt (IST)", "پسندیدہ کلاس کا وقت (IST)"],
+  'f.any': ["Any time", "Koi bhi waqt", "کوئی بھی وقت"],
+  'slot.1': ["Morning (6 AM – 9 AM)", "Subah (6 – 9 baje)", "صبح (6 تا 9 بجے)"],
+  'slot.2': ["Late morning (9 AM – 12 PM)", "Din (9 – 12 baje)", "دن (9 تا 12 بجے)"],
+  'slot.3': ["Afternoon (12 PM – 4 PM)", "Dopahar (12 – 4 baje)", "دوپہر (12 تا 4 بجے)"],
+  'slot.4': ["Evening (4 PM – 7 PM)", "Shaam (4 – 7 baje)", "شام (4 تا 7 بجے)"],
+  'slot.5': ["Night (7 PM – 10 PM)", "Raat (7 – 10 baje)", "رات (7 تا 10 بجے)"],
+  'est.title': ["Estimated first month", "Pehle mahine ka andaza", "پہلے مہینے کا تخمینہ"],
+  'est.courses': ["Courses", "Courses", "کورسز"],
+  'est.adm': ["admission fee", "admission fee", "داخلہ فیس"],
+  'chip.founder': ["Founder", "Bani", "بانی"],
+  'chip.hafiz': ["Hafiz-e-Quran", "Hafiz-e-Quran", "حافظِ قرآن"],
+  'chip.qari': ["Qari", "Qari", "قاری"],
+  'chip.teaches': ["Teaches Ilm-ul-Tajweed (Riwayat-e-Hafs)", "Ilm-ul-Tajweed (Riwayat-e-Hafs) padhate hain", "علم التجوید (روایتِ حفص) پڑھاتے ہیں"],
+  'meet.teacher': ["Meet your teacher", "Apne ustaad se milein", "اپنے استاد سے ملیں"],
+  'read_more': ["Read more", "Aur parhein", "مزید پڑھیں"],
   'whatsapp': ["WhatsApp", "WhatsApp", "واٹس ایپ"],
   'instagram': ["Instagram", "Instagram", "انسٹاگرام"],
   'share.friend': ["Share with a friend", "Dost ko share karein", "دوست کے ساتھ شیئر کریں"],

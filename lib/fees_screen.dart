@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'pay_fee_sheet.dart';
+import 'payments_review_screen.dart';
 import 'roles.dart';
 import 'theme.dart';
+import 'l10n.dart';
 import 'util.dart';
 
 class FeesScreen extends StatelessWidget {
@@ -184,6 +187,11 @@ class _FeesListState extends State<_FeesList> {
     }
   }
 
+  Future<void> _pay(Map<String, dynamic> r) async {
+    final ok = await showPayFeeSheet(context, r);
+    if (ok == true && mounted) _msg(context.tr('pay.sent'));
+  }
+
   Future<void> _delete(Map<String, dynamic> r) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -216,6 +224,15 @@ class _FeesListState extends State<_FeesList> {
     final outstanding = billed - collected;
     return Scaffold(
       appBar: AppBar(title: Text(widget.admin ? 'Fees' : 'My Fees'), actions: [
+        if (widget.admin)
+          IconButton(
+            tooltip: 'Verify payments',
+            icon: const Icon(Icons.fact_check_outlined),
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentsReviewScreen()));
+              _load();
+            },
+          ),
         IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
       ]),
       floatingActionButton: widget.admin
@@ -281,7 +298,9 @@ class _FeesListState extends State<_FeesList> {
                                       icon: const Icon(Icons.delete_outline), onPressed: () => _delete(r)),
                                 ])
                               : Chip(label: Text(_state(r)), visualDensity: VisualDensity.compact),
-                          onTap: widget.admin ? () => _form(rec: r) : null,
+                          onTap: widget.admin
+                              ? () => _form(rec: r)
+                              : (_state(r) == 'Paid' ? null : () => _pay(r)),
                         ),
                       ),
                   ],

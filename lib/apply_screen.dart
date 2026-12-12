@@ -28,6 +28,8 @@ class _ApplyScreenState extends State<ApplyScreen> {
   late bool _admission;
   late bool _demo;
   String _gender = '';
+  String _timing = '';
+  String _batchType = '';
   bool _sending = false;
   bool _done = false;
   bool _failed = false;
@@ -64,6 +66,7 @@ class _ApplyScreenState extends State<ApplyScreen> {
         'Guardian: ${_guardian.text.trim()}\n'
         'Phone: ${_phone.text.trim()}\n'
         'Gender: $_gender | Age: ${_age.text.trim()} | City: ${_city.text.trim()}\n'
+        'Timing: $_timing | Batch: $_batchType\n'
         'Courses: ${names.join(', ')}\n'
         '${_message.text.trim()}';
   }
@@ -93,6 +96,8 @@ class _ApplyScreenState extends State<ApplyScreen> {
       'age': int.tryParse(_age.text.trim()),
       'city': _city.text.trim(),
       'courses': _courses.toList(),
+      'timing': _timing,
+      'batch_type': _batchType,
       'message': _message.text.trim(),
     };
     try {
@@ -120,6 +125,8 @@ class _ApplyScreenState extends State<ApplyScreen> {
     setState(() {
       _courses.clear();
       _gender = '';
+      _timing = '';
+      _batchType = '';
       _done = false;
       _error = null;
       _failed = false;
@@ -247,6 +254,48 @@ class _ApplyScreenState extends State<ApplyScreen> {
               ],
             ),
           ),
+        ),
+        if (_admission && _courses.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Card(
+            color: AqaColors.gold.withValues(alpha: 0.18),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Builder(builder: (_) {
+                final c = academyCourses.where((x) => _courses.contains(x.id)).fold<int>(0, (a, x) => a + x.fee);
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(context.tr('est.title'), style: const TextStyle(fontWeight: FontWeight.w800, color: AqaColors.green)),
+                  const SizedBox(height: 4),
+                  Text('${context.tr('est.courses')} ₹$c + ${context.tr('est.adm')} ₹$kAdmissionFee = ₹${c + kAdmissionFee}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ]);
+              }),
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+        DropdownButtonFormField<String>(
+          value: _batchType.isEmpty ? null : _batchType,
+          isExpanded: true,
+          decoration: dec('f.batch'),
+          hint: Text(context.tr('f.select')),
+          items: [
+            DropdownMenuItem(value: 'half', child: Text(context.tr('batch.half'))),
+            DropdownMenuItem(value: 'full', child: Text(context.tr('batch.full'))),
+          ],
+          onChanged: (v) => setState(() => _batchType = v ?? ''),
+        ),
+        const SizedBox(height: 14),
+        DropdownButtonFormField<String>(
+          value: _timing.isEmpty ? null : _timing,
+          isExpanded: true,
+          decoration: dec('f.timing'),
+          hint: Text(context.tr('f.select')),
+          items: [
+            for (final k in const ['slot.1', 'slot.2', 'slot.3', 'slot.4', 'slot.5', 'f.any'])
+              DropdownMenuItem(value: trEn(k), child: Text(context.tr(k))),
+          ],
+          onChanged: (v) => setState(() => _timing = v ?? ''),
         ),
         const SizedBox(height: 14),
         TextField(controller: _message, maxLines: 4, decoration: dec('f.message')),

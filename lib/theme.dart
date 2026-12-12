@@ -30,7 +30,14 @@ ThemeData buildTheme() {
       backgroundColor: AqaColors.green,
       foregroundColor: AqaColors.cream,
       centerTitle: true,
+      titleTextStyle: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AqaColors.cream),
       elevation: 0,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AqaColors.greenDark,
+      contentTextStyle: const TextStyle(color: AqaColors.cream),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AqaColors.card,

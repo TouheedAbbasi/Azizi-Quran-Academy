@@ -67,7 +67,7 @@ class _ProfileLoaderState extends State<ProfileLoader> {
     }
 
     final role = roleFromString(row['role'] as String?);
-    if (expected != null && role != expected) {
+    if (expected != null && role != expected && !(role == AppRole.admin && expected == AppRole.teacher)) {
       loginError.value =
           'This account is not a ${roleLabel(expected)} account. Choose the correct login type.';
       await client.auth.signOut();
