@@ -219,6 +219,13 @@ const Map<String, List<String>> _t = {
   // contact
   'contact.title': ["Contact us", "Humse rabta karein", "ہم سے رابطہ کریں"],
   'contact.sub': ["Message us anytime.", "Kabhi bhi message karein.", "کسی بھی وقت پیغام کریں۔"],
+  'email': ["Email", "Email", "ای میل"],
+  'live.join': ["Join class", "Class join karein", "کلاس میں شامل ہوں"],
+  'live.now': ["Live now", "Abhi live hai", "ابھی لائیو ہے"],
+  'live.none': ["No classes scheduled.", "Koi class schedule nahi hai.", "کوئی کلاس شیڈول نہیں۔"],
+  'live.none_student': ["No classes yet. Ask the academy to add you to a batch.", "Abhi koi class nahi. Academy se batch mein shamil karne ko kahein.", "ابھی کوئی کلاس نہیں۔ اکیڈمی سے بیچ میں شامل کرنے کو کہیں۔"],
+  'live.at': ["Starts", "Shuru hoti hai", "آغاز"],
+  'live.dur': ["min", "minute", "منٹ"],
   'whatsapp': ["WhatsApp", "WhatsApp", "واٹس ایپ"],
   'instagram': ["Instagram", "Instagram", "انسٹاگرام"],
   'share.friend': ["Share with a friend", "Dost ko share karein", "دوست کے ساتھ شیئر کریں"],

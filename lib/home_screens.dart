@@ -11,6 +11,7 @@ import 'applications_screen.dart';
 import 'attendance_screen.dart';
 import 'enrollment_screen.dart';
 import 'fees_screen.dart';
+import 'live_classes_screen.dart';
 import 'certificates_screen.dart';
 import 'notifications_screen.dart';
 import 'reports_screen.dart';
@@ -143,6 +144,7 @@ class DashboardScreen extends StatelessWidget {
                         'Certificates' => CertificatesScreen(role: role),
                         'Notifications' => NotificationsScreen(role: role),
                         'Quran Majeed' => const QuranScreen(),
+                        'Live Classes' => LiveClassesScreen(role: role),
                         'Reports' => const ReportsScreen(),
                         'Enrollment' => const EnrollmentScreen(),
                         'Attendance' => AttendanceScreen(role: role),

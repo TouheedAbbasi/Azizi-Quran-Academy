@@ -34,6 +34,7 @@ class ContactScreen extends StatelessWidget {
           const SizedBox(height: 14),
           tile(Icons.chat, const Color(0xFF25D366), context.tr('whatsapp'), kWhatsAppDisplay,
               () => _open(context, () => openWhatsApp(context.tr('wa.greeting')))),
+          tile(Icons.email_outlined, AqaColors.green, context.tr('email'), kEmail, () => _open(context, openEmail)),
           tile(Icons.camera_alt_outlined, const Color(0xFFC13584), context.tr('instagram'), '@$kInstagram',
               () => _open(context, openInstagram)),
           tile(Icons.share_outlined, AqaColors.green, context.tr('share.friend'), '',

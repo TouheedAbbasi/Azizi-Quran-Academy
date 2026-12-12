@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 const kWhatsAppDigits = '919234695027';
 const kWhatsAppDisplay = '+919234695027';
 const kInstagram = 'aziziquranacademy';
+const kEmail = 'aziziquranacademy@gmail.com';
 
 Future<bool> openUrl(String url) async {
   try {
@@ -18,6 +19,8 @@ Future<bool> openWhatsApp(String text, {String? number}) =>
     openUrl('https://wa.me/${number ?? kWhatsAppDigits}?text=${Uri.encodeComponent(text)}');
 
 Future<bool> openInstagram() => openUrl('https://instagram.com/$kInstagram');
+
+Future<bool> openEmail() => openUrl('mailto:$kEmail');
 
 Future<bool> callNumber(String number) => openUrl('tel:$number');
 
