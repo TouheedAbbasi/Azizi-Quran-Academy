@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -102,26 +101,7 @@ class _StudyMaterialScreenState extends State<StudyMaterialScreen> {
           const SizedBox(height: 10),
           TextFormField(controller: sort, decoration: const InputDecoration(labelText: 'Display order'), keyboardType: TextInputType.number),
           SwitchListTile.adaptive(contentPadding: EdgeInsets.zero, title: const Text('Published for students'), value: published, onChanged: (v) => setDialog(() => published = v)),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf'], withData: true);
-              final f = (picked == null || picked.files.isEmpty) ? null : picked.files.first;
-              if (f == null || f.bytes == null) return;
-              final safe = f.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-              final p = 'books/${DateTime.now().millisecondsSinceEpoch}-$safe';
-              try {
-                await _client.storage.from(_bucket).uploadBinary(p, f.bytes!, fileOptions: const FileOptions(contentType: 'application/pdf', upsert: true));
-                path.text = p;
-                if (title.text.trim().isEmpty) title.text = f.name.replaceAll('.pdf', '');
-                setDialog(() {});
-              } catch (e) {
-                _message('Upload failed: $e');
-              }
-            },
-            icon: const Icon(Icons.upload_file),
-            label: const Text('Choose PDF and upload'),
-          ),
-          const Text('Or type the path of a file already in the bucket.', style: TextStyle(fontSize: 12)),
+          const Text('Upload the PDF in Supabase > Storage > aqa-study-materials (folder books/), then type its path here, e.g. books/name.pdf', style: TextStyle(fontSize: 12)),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
