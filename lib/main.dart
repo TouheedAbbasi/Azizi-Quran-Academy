@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_gate.dart';
 import 'l10n.dart';
 import 'public_shell.dart';
+import 'push.dart';
 import 'theme.dart';
 
 // Injected at build time: --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
@@ -16,6 +17,7 @@ Future<void> main() async {
   if (configured) {
     await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
   }
+  await Push.init();
   runApp(AqaApp(configured: configured));
 }
 

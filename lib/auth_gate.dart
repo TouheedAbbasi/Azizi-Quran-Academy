@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'home_screens.dart';
 import 'public_shell.dart';
+import 'push.dart';
 import 'roles.dart';
 
 class AuthGate extends StatelessWidget {
@@ -73,6 +74,7 @@ class _ProfileLoaderState extends State<ProfileLoader> {
       await client.auth.signOut();
       return null;
     }
+    Push.registerForUser();
     return row;
   }
 

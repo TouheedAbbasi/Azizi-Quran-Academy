@@ -101,7 +101,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (ok != true || t.isEmpty) return;
     try {
       await _c.from('notifications').insert({'title': t, 'body': b, 'audience': audience});
+      var pushMsg = '';
+      try {
+        final r = await _c.functions.invoke('send-push', body: {'title': t, 'body': b, 'audience': audience});
+        final d = r.data;
+        pushMsg = d is Map ? 'Push sent to ${d['sent']} device(s)' : '';
+      } catch (_) {
+        pushMsg = 'Saved. Push alert not sent (send-push function is not set up yet).';
+      }
       await _load();
+      if (mounted && pushMsg.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pushMsg)));
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));

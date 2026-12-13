@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'push.dart';
 import 'roles.dart';
 import 'theme.dart';
 import 'management_screens.dart';
@@ -166,7 +167,10 @@ class DashboardScreen extends StatelessWidget {
             tooltip: context.tr('logout'),
             color: AqaColors.cream,
             icon: const Icon(Icons.logout),
-            onPressed: () => Supabase.instance.client.auth.signOut(),
+            onPressed: () async {
+              await Push.unregister();
+              await Supabase.instance.client.auth.signOut();
+            },
           ),
           if (role != AppRole.admin)
             PopupMenuButton<String>(
