@@ -35,7 +35,6 @@ ThemeData buildTheme(Lang lang) {
     scaffoldBackgroundColor: AqaColors.cream,
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
     }),
     appBarTheme: AppBarTheme(
       backgroundColor: AqaColors.green,

@@ -63,6 +63,37 @@ class _UsersScreenState extends State<UsersScreen> {
     }
   }
 
+  Future<void> _setPassword(Map<String, dynamic> u) async {
+    final ctl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('New password for ${(u['full_name'] ?? u['email'] ?? '').toString()}'),
+        content: TextField(
+          controller: ctl,
+          decoration: const InputDecoration(labelText: 'New password (min 8 characters)'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Set password')),
+        ],
+      ),
+    );
+    final pw = ctl.text;
+    ctl.dispose();
+    if (ok != true) return;
+    if (pw.length < 8) {
+      _msg('Password must be at least 8 characters.');
+      return;
+    }
+    try {
+      await _c.rpc('admin_set_password', params: {'p_user': u['id'], 'p_password': pw});
+      _msg('Password changed. Tell the user the new password.');
+    } catch (e) {
+      _msg('Failed: $e');
+    }
+  }
+
   Future<void> _roleDialog(Map<String, dynamic> u) async {
     final r = await showDialog<String>(
       context: context,
@@ -71,9 +102,14 @@ class _UsersScreenState extends State<UsersScreen> {
         children: [
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'student'), child: const Text('Make Student')),
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'teacher'), child: const Text('Make Teacher')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'password'), child: const Text('Set a new password')),
         ],
       ),
     );
+    if (r == 'password') {
+      _setPassword(u);
+      return;
+    }
     if (r != null && r != u['role']) _update(u, {'role': r});
   }
 

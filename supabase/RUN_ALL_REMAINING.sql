@@ -1,5 +1,5 @@
--- AQA: everything AFTER schema.sql, phase2 and phase4 (which you already ran).
--- Paste this whole file in Supabase -> SQL Editor -> Run. Safe to run twice.
+-- AQA: everything AFTER schema.sql, phase2 and phase4. Safe to run more than once.
+-- Paste this whole file in Supabase -> SQL Editor -> Run.
 
 -- ================= phase5 =================
 -- AQA Phase 5: student self sign-up with admin approval, certificates (sanad),
@@ -451,3 +451,78 @@ insert into public.academy_materials (title, category, storage_path, description
   ('Ziya-ul-Qira''at', 'course_material', 'books/ziyaul-qiraat.pdf', 'ضیاء القراءات', 30, true),
   ('Fawaid Makkiyya ma Marifat-ur-Rusum', 'course_material', 'books/fawaid-makkiya.pdf', 'فوائد مکیہ مع معرفۃ الرسوم', 40, true)
 on conflict (storage_path) do nothing;
+
+-- ================= phase12 =================
+-- AQA Phase 12: push notification device tokens. Run AFTER schema.sql (any time).
+
+create table if not exists public.device_tokens (
+  token      text primary key,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  updated_at timestamptz not null default now()
+);
+alter table public.device_tokens enable row level security;
+-- No policies on purpose: the app only uses the two functions below,
+-- and the Edge Function reads tokens with the service role.
+
+create or replace function public.register_device(p_token text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Not logged in'; end if;
+  if p_token is null or char_length(p_token) < 20 then raise exception 'Bad token'; end if;
+  insert into public.device_tokens (token, user_id) values (p_token, auth.uid())
+  on conflict (token) do update set user_id = auth.uid(), updated_at = now();
+end;
+$$;
+
+create or replace function public.unregister_device(p_token text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.device_tokens where token = p_token and user_id = auth.uid();
+end;
+$$;
+
+revoke all on function public.register_device(text) from public, anon;
+revoke all on function public.unregister_device(text) from public, anon;
+grant execute on function public.register_device(text) to authenticated;
+grant execute on function public.unregister_device(text) to authenticated;
+
+-- ================= phase13 =================
+-- AQA Phase 13: admission fee payment on the application, public book titles.
+-- Run AFTER phase6_schema.sql and phase11_schema.sql.
+
+alter table public.applications add column if not exists pay_amount numeric(12,2) not null default 0
+  check (pay_amount >= 0);
+alter table public.applications add column if not exists pay_utr text not null default ''
+  check (char_length(pay_utr) <= 40);
+alter table public.applications add column if not exists pay_verified boolean not null default false;
+create unique index if not exists applications_pay_utr_key
+  on public.applications (upper(pay_utr)) where pay_utr <> '';
+
+drop policy if exists "anyone can apply" on public.applications;
+create policy "anyone can apply" on public.applications
+  for insert to anon, authenticated with check (status = 'new' and pay_verified = false);
+
+-- Guests may see the TITLES of published books (reading a book still needs a student login).
+drop policy if exists "guests see book titles" on public.academy_materials;
+create policy "guests see book titles" on public.academy_materials
+  for select to anon using (is_published = true and category = 'course_material');
+
+-- ================= phase14 =================
+-- AQA Phase 14: admin can set a new password for a student/teacher who forgot it.
+-- Run AFTER schema.sql (any time).
+
+create or replace function public.admin_set_password(p_user uuid, p_password text) returns void
+language plpgsql security definer set search_path = public, auth, extensions as $$
+begin
+  if not public.is_admin() then raise exception 'Only admin can set passwords'; end if;
+  if p_password is null or char_length(p_password) < 8 then raise exception 'Password must be at least 8 characters'; end if;
+  if exists (select 1 from public.profiles where id = p_user and role = 'admin') then
+    raise exception 'Admin passwords cannot be reset from the app';
+  end if;
+  update auth.users
+     set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf')), updated_at = now()
+   where id = p_user;
+end;
+$$;
+revoke all on function public.admin_set_password(uuid, text) from public, anon;
+grant execute on function public.admin_set_password(uuid, text) to authenticated;

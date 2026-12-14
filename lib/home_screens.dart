@@ -211,15 +211,71 @@ class DashboardScreen extends StatelessWidget {
               await Supabase.instance.client.auth.signOut();
             },
           ),
-          if (role != AppRole.admin)
-            PopupMenuButton<String>(
-              iconColor: AqaColors.cream,
-              onSelected: (_) => _deleteAccount(context),
-              itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(context.tr('acct.delete')))],
-            ),
+          PopupMenuButton<String>(
+            iconColor: AqaColors.cream,
+            onSelected: (v) => v == 'password' ? _changePassword(context) : _deleteAccount(context),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'password', child: Text(context.tr('acct.password'))),
+              if (role != AppRole.admin) PopupMenuItem(value: 'delete', child: Text(context.tr('acct.delete'))),
+            ],
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _changePassword(BuildContext context) async {
+    final pw = TextEditingController();
+    final cf = TextEditingController();
+    String? err;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(ctx.tr('acct.password')),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: pw, obscureText: true, decoration: InputDecoration(labelText: ctx.tr('pw.new'))),
+            const SizedBox(height: 10),
+            TextField(controller: cf, obscureText: true, decoration: InputDecoration(labelText: ctx.tr('su.confirm'))),
+            if (err != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(err!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+              ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('btn.back'))),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () async {
+                if (pw.text.length < 8) {
+                  setD(() => err = ctx.tr('su.err_len'));
+                  return;
+                }
+                if (pw.text != cf.text) {
+                  setD(() => err = ctx.tr('su.err_match'));
+                  return;
+                }
+                try {
+                  await Supabase.instance.client.auth.updateUser(UserAttributes(password: pw.text));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('pw.done'))));
+                  }
+                } on AuthException catch (e) {
+                  setD(() => err = e.message);
+                } catch (e) {
+                  setD(() => err = '$e');
+                }
+              },
+              child: Text(ctx.tr('pw.save')),
+            ),
+          ],
+        ),
+      ),
+    );
+    pw.dispose();
+    cf.dispose();
   }
 
   Future<void> _deleteAccount(BuildContext context) async {
