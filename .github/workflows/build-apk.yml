@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
@@ -35,6 +35,29 @@ jobs:
           grep -q 'android.permission.INTERNET' "$M" || \
             sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$M"
           sed -i 's|android:label="[^"]*"|android:label="Azizi Quran Academy"|' "$M"
+          grep -q POST_NOTIFICATIONS "$M" || \
+            sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$M"
+          python3 tools/make_firebase_res.py
+
+      - name: Check secrets
+        run: |
+          [ -n "${{ secrets.SUPABASE_URL }}" ] || { echo "SUPABASE_URL secret missing"; exit 1; }
+          [ -n "${{ secrets.SUPABASE_ANON_KEY }}" ] || { echo "SUPABASE_ANON_KEY secret missing"; exit 1; }
+
+      - name: Android SDK safety net
+        run: python3 tools/patch_android_sdk.py
+
+      - name: Release signing (fixed key)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "No signing secrets: using the debug key"; exit 0; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload.jks\n' "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
+          python3 tools/patch_signing.py
 
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
