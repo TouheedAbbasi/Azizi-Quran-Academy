@@ -5,9 +5,10 @@ p = 'android/build.gradle.kts'
 if not os.path.exists(p):
     print('root build.gradle.kts not found - skipped'); raise SystemExit(0)
 s = open(p).read()
-if 'aqaCompileSdkNet' in s:
+if 'aqaCompileSdkNet' in s and 'aqaLintOff' in s:
     raise SystemExit(0)
-s += '''
+if 'aqaCompileSdkNet' not in s:
+  s += '''
 
 // aqaCompileSdkNet
 subprojects {
@@ -22,5 +23,17 @@ subprojects {
     if (state.executed) raise(this) else afterEvaluate { raise(this) }
 }
 '''
+if 'aqaLintOff' not in s:
+    s += '''
+
+// aqaLintOff: skip the extra "lint vital" check on release builds (it needs Java 21 and is not needed for the APK).
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital")) {
+            enabled = false
+        }
+    }
+}
+'''
 open(p, 'w').write(s)
-print('compileSdk safety net added')
+print('android safety nets added')
