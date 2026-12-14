@@ -48,15 +48,18 @@ class _AqaAppState extends State<AqaApp> {
   Widget build(BuildContext context) {
     return LangScope(
       controller: _lang,
-      child: MaterialApp(
+      child: ListenableBuilder(
+        listenable: _lang,
+        builder: (context, _) => MaterialApp(
         title: 'Azizi Quran Academy',
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
+        theme: buildTheme(_lang.lang),
         builder: (context, child) => Directionality(
           textDirection: context.lang == Lang.ur ? TextDirection.rtl : TextDirection.ltr,
           child: child!,
         ),
         home: widget.configured ? const AuthGate() : const PublicShell(loginEnabled: false),
+      ),
       ),
     );
   }

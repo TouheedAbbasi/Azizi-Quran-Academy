@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'quran_data.dart';
 import 'theme.dart';
+import 'typography.dart';
 
 const _kPara = 'quran_last_para';
 const _kPage = 'quran_last_page';
@@ -139,8 +140,7 @@ class _QuranBodyState extends State<QuranBody> {
                               textDirection: TextDirection.rtl,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 17, fontWeight: FontWeight.w700, color: AqaColors.green)),
+                              style: quranText(21, bold: true)),
                           Text(p.english,
                               textAlign: TextAlign.center,
                               maxLines: 2,
@@ -221,7 +221,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       appBar: AppBar(
         title: Column(
           children: [
-            Text(p.arabic, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 18)),
+            Text(p.arabic, textDirection: TextDirection.rtl, style: quranText(22, color: AqaColors.cream)),
             Text('${context.tr('quran.para')} ${p.no} · ${p.english}', style: const TextStyle(fontSize: 12)),
           ],
         ),

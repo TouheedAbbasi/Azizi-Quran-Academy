@@ -97,6 +97,15 @@ class _PaySheetState extends State<_PaySheet> {
             const SizedBox(height: 4),
             Text('${context.tr('pay.outstanding')}: ₹${money(_outstanding)}',
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(context.tr('pay.step1'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(context.tr('pay.step2'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(context.tr('pay.step3'), style: const TextStyle(fontWeight: FontWeight.w600)),
+              ]),
+            ),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(10),

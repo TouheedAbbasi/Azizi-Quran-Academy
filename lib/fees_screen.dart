@@ -29,6 +29,7 @@ class _FeesListState extends State<_FeesList> {
   bool _loading = true;
   String? _error;
   List<Map<String, dynamic>> _rows = [];
+  Map<int, double> _pending = {};
 
   @override
   void initState() {
@@ -50,9 +51,18 @@ class _FeesListState extends State<_FeesList> {
           .select('*, academy_students(name)')
           .order('period', ascending: false)
           .order('id', ascending: false);
+      final pend = <int, double>{};
+      try {
+        final pays = await _c.from('fee_payments').select('fee_id, amount').eq('status', 'pending');
+        for (final p in (pays as List)) {
+          final id = p['fee_id'] as int;
+          pend[id] = (pend[id] ?? 0) + toNum(p['amount']);
+        }
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _rows = List<Map<String, dynamic>>.from(data as List);
+        _pending = pend;
         _loading = false;
       });
     } catch (e) {
@@ -252,7 +262,11 @@ class _FeesListState extends State<_FeesList> {
         if (widget.admin)
           IconButton(
             tooltip: 'Verify payments',
-            icon: const Icon(Icons.fact_check_outlined),
+            icon: Badge(
+              isLabelVisible: _pending.isNotEmpty,
+              label: Text('${_pending.length}'),
+              child: const Icon(Icons.fact_check_outlined),
+            ),
             onPressed: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentsReviewScreen()));
               _load();
@@ -306,7 +320,8 @@ class _FeesListState extends State<_FeesList> {
                           subtitle: Text(
                               '${(r['period'] ?? '').toString().length >= 7 ? (r['period'] as String).substring(0, 7) : ''}'
                               ' • ${r['description']}\n'
-                              'Due ${money(toNum(r['amount_due']))} • Paid ${money(toNum(r['amount_paid']))}'),
+                              'Due ${money(toNum(r['amount_due']))} • Paid ${money(toNum(r['amount_paid']))}'
+                              '${_pending[r['id']] != null ? '\nAwaiting verification: ₹${money(_pending[r['id']]!)}' : ''}'),
                           isThreeLine: true,
                           trailing: widget.admin
                               ? Row(mainAxisSize: MainAxisSize.min, children: [

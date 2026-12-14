@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'academy_info.dart';
 import 'course_data.dart';
 import 'theme.dart';
+import 'util.dart';
 
 /// Admin: admission / inquiry / demo requests from the public app.
 class ApplicationsScreen extends StatefulWidget {
@@ -64,9 +65,33 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
     }
   }
 
+  Future<void> _verifyPay(Map<String, dynamic> r) async {
+    try {
+      await _c.from('applications').update({'pay_verified': true}).eq('id', r['id']);
+      await _load();
+    } catch (e) {
+      _msg('Failed: $e');
+    }
+  }
+
   Future<void> _createStudent(Map<String, dynamic> r) async {
     try {
-      await _c.from('academy_students').insert({'name': r['full_name'], 'contact': r['phone'], 'status': 'Active'});
+      final st = await _c
+          .from('academy_students')
+          .insert({'name': r['full_name'], 'contact': r['phone'], 'status': 'Active'})
+          .select('id')
+          .single();
+      if (r['pay_verified'] == true) {
+        final t = DateTime.now();
+        await _c.from('fee_records').insert({
+          'student_id': st['id'],
+          'period': ymd(DateTime(t.year, t.month, 1)),
+          'description': 'Admission fee',
+          'amount_due': kAdmissionFee,
+          'amount_paid': kAdmissionFee,
+          'paid_on': ymd(t),
+        });
+      }
       await _c.from('applications').update({'status': 'enrolled'}).eq('id', r['id']);
       _msg('Student record created. Link the login and batch in Enrollment.');
       await _load();
@@ -153,6 +178,19 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
                                 if (courses.isNotEmpty) Text('Courses: $courses'),
                                 if ((r['batch_type'] ?? '').toString().isNotEmpty) Text('Batch: ${r['batch_type']}'),
                                 if ((r['timing'] ?? '').toString().isNotEmpty) Text('Timing: ${r['timing']}'),
+                                if ((r['pay_utr'] ?? '').toString().isNotEmpty)
+                                  Text(
+                                    'Admission fee ₹${r['pay_amount']} · UTR ${r['pay_utr']} · ${r['pay_verified'] == true ? 'received' : 'check in PhonePe'}',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: r['pay_verified'] == true ? AqaColors.green : Colors.red.shade700),
+                                  ),
+                                if ((r['pay_utr'] ?? '').toString().isNotEmpty && r['pay_verified'] != true)
+                                  TextButton.icon(
+                                    onPressed: () => _verifyPay(r),
+                                    icon: const Icon(Icons.verified_outlined, size: 18),
+                                    label: const Text('Mark admission fee received'),
+                                  ),
                                 if (msg.isNotEmpty) Text('"$msg"'),
                                 Text(when.length >= 10 ? when.substring(0, 10) : when,
                                     style: const TextStyle(fontSize: 11)),

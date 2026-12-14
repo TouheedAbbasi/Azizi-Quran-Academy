@@ -1,7 +1,7 @@
 name: azizi_quran_academy
 description: Azizi Quran Academy - Learning & Management App
 publish_to: 'none'
-version: 0.12.0+13
+version: 0.14.0+15
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -27,6 +27,30 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Marcellus
+      fonts:
+        - asset: assets/fonts/Marcellus-Regular.ttf
+    - family: Hind
+      fonts:
+        - asset: assets/fonts/Hind-Regular.ttf
+        - asset: assets/fonts/Hind-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Hind-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Hind-Bold.ttf
+          weight: 700
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
+    - family: NotoNastaliq
+      fonts:
+        - asset: assets/fonts/NotoNastaliqUrdu.ttf
+    - family: NotoNaskh
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic.ttf
   assets:
     - assets/logo.png
     - assets/icon/icon.png

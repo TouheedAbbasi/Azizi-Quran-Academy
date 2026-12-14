@@ -5,6 +5,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'push.dart';
 import 'roles.dart';
+import 'util.dart';
+import 'motion.dart';
+import 'academy_info.dart';
+import 'typography.dart';
 import 'theme.dart';
 import 'management_screens.dart';
 import 'study_material_screen.dart';
@@ -95,29 +99,72 @@ class DashboardScreen extends StatelessWidget {
           },
       };
 
-  static const _tints = [AqaColors.green, Color(0xFF9A6B1C), Color(0xFF2E7D6B), AqaColors.gold];
+  List<(String, List<String>)> get _groups => switch (role) {
+        AppRole.admin => const [
+            ('grp.people', ['Users', 'Students', 'Teachers', 'Enrollment', 'Applications']),
+            ('grp.academics', ['Courses & Batches', 'Attendance', 'Live Classes', 'Study Material', 'Certificates']),
+            ('grp.money', ['Fees', 'Reports']),
+            ('grp.updates', ['Notifications', 'Backup']),
+          ],
+        AppRole.teacher => const [
+            ('grp.teaching', ['Attendance', 'Live Classes', 'My Batches', 'Study Material']),
+            ('grp.updates', ['Notifications']),
+          ],
+        AppRole.student => const [
+            ('grp.learn', ['My Courses', 'Quran & Books', 'Live Classes']),
+            ('grp.progress', ['Attendance', 'Certificates', 'Fees']),
+            ('grp.updates', ['Notifications']),
+          ],
+      };
 
   @override
   Widget build(BuildContext context) {
-    final items = _items;
+    final all = _items;
+    _Item? find(String t) {
+      for (final i in all) {
+        if (i.title == t) return i;
+      }
+      return null;
+    }
+
+    final quran = find('Quran Majeed');
+    var n = 0;
     return Scaffold(
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(child: _header(context)),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
-              sliver: SliverGrid.count(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.12,
-                children: [
-                  for (var i = 0; i < items.length; i++) _tile(context, items[i], _tints[i % _tints.length]),
-                ],
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            _header(context),
+            if (role == AppRole.admin) const _AdminStats(),
+            const _NextClass(),
+            if (quran != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Appear(index: n++, child: _wideTile(context, quran)),
               ),
-            ),
+            for (final g in _groups) ...[
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 26, 20, 10),
+                child: Text(context.tr(g.$1), style: display(context, 20)),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.35,
+                  children: [
+                    for (final t in g.$2)
+                      if (find(t) != null) Appear(index: n++, child: _tile(context, find(t)!)),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 34),
           ],
         ),
       ),
@@ -126,17 +173,16 @@ class DashboardScreen extends StatelessWidget {
 
   Widget _header(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 10, 8, 26),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 12, 8, 18),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-            begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AqaColors.green, AqaColors.greenDark]),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+        color: AqaColors.green,
+        border: Border(bottom: BorderSide(color: AqaColors.gold, width: 3)),
       ),
       child: Row(
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
                 shape: BoxShape.circle, color: AqaColors.cream, border: Border.all(color: AqaColors.gold, width: 2)),
             child: ClipOval(child: Image.asset('assets/icon/icon.png', fit: BoxFit.cover)),
@@ -146,19 +192,12 @@ class DashboardScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.tr('greet'), style: const TextStyle(color: AqaColors.gold, fontSize: 12.5)),
+                Text('${context.tr('greet')}  ·  ${context.tr('role.${role.name}')}',
+                    style: const TextStyle(color: AqaColors.gold, fontSize: 12.5, fontWeight: FontWeight.w600)),
                 Text(name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AqaColors.cream, fontSize: 20, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                  decoration: BoxDecoration(
-                      color: AqaColors.gold.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(12)),
-                  child: Text(context.tr('role.${role.name}'),
-                      style: const TextStyle(color: AqaColors.gold, fontSize: 12, fontWeight: FontWeight.w700)),
-                ),
+                    style: display(context, 22, color: AqaColors.cream)),
               ],
             ),
           ),
@@ -207,40 +246,220 @@ class DashboardScreen extends StatelessWidget {
     } catch (_) {}
   }
 
-  Widget _tile(BuildContext context, _Item item, Color tint) {
-    return Card(
-      elevation: 1.5,
-      shadowColor: Colors.black12,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () {
-          final page = _page(item);
-          if (page != null) {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-          } else {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text('${context.tr('tile.${item.title}')}: ${context.tr('soon')}')));
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: tint.withValues(alpha: 0.14),
-                child: Icon(item.icon, color: tint, size: 28),
-              ),
-              const SizedBox(height: 10),
-              Text(context.tr('tile.${item.title}'),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-            ],
+  void _open(BuildContext context, _Item item) {
+    final page = _page(item);
+    if (page != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('${context.tr('tile.${item.title}')}: ${context.tr('soon')}')));
+    }
+  }
+
+  /// The first tile (Quran) is wider: it is the heart of the app.
+  Widget _wideTile(BuildContext context, _Item item) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(22),
+      onTap: () => _open(context, item),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AqaColors.goldTint,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AqaColors.gold.withValues(alpha: 0.6)),
+        ),
+        child: Row(children: [
+          Icon(item.icon, color: AqaColors.green, size: 34),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(context.tr('tile.${item.title}'), style: display(context, 21)),
+              const SizedBox(height: 2),
+              Text(context.tr('quran.free'), style: const TextStyle(fontSize: 13)),
+            ]),
+          ),
+          const Icon(Icons.chevron_right, color: AqaColors.green),
+        ]),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, _Item item) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => _open(context, item),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AqaColors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AqaColors.line),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(item.icon, color: AqaColors.green, size: 28),
+            const SizedBox(height: 10),
+            Text(context.tr('tile.${item.title}'),
+                maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Admin: three numbers that need attention.
+class _AdminStats extends StatefulWidget {
+  const _AdminStats();
+
+  @override
+  State<_AdminStats> createState() => _AdminStatsState();
+}
+
+class _AdminStatsState extends State<_AdminStats> {
+  int? _apps;
+  int? _pays;
+  int? _students;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<int?> _count(String table, [String? col, Object? val]) async {
+    try {
+      final c = Supabase.instance.client;
+      dynamic d;
+      if (col == null) {
+        d = await c.from(table).select('id');
+      } else {
+        d = await c.from(table).select('id').eq(col, val as Object);
+      }
+      return (d as List).length;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _load() async {
+    final a = await _count('applications', 'status', 'new');
+    final p = await _count('fee_payments', 'status', 'pending');
+    final s = await _count('academy_students');
+    if (!mounted) return;
+    setState(() {
+      _apps = a;
+      _pays = p;
+      _students = s;
+    });
+  }
+
+  Widget _stat(String key, int? n, bool alert, VoidCallback onTap) => Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+            decoration: BoxDecoration(
+              color: alert && (n ?? 0) > 0 ? AqaColors.goldTint : AqaColors.card,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: alert && (n ?? 0) > 0 ? AqaColors.gold : AqaColors.line),
+            ),
+            child: Column(children: [
+              Text(n?.toString() ?? '–', style: display(context, 26)),
+              const SizedBox(height: 2),
+              Text(context.tr(key), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, height: 1.25)),
+            ]),
           ),
         ),
+      );
+
+  void _go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w)).then((_) => _load());
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Row(children: [
+        _stat('stat.apps', _apps, true, () => _go(const ApplicationsScreen())),
+        const SizedBox(width: 8),
+        _stat('stat.pay', _pays, true, () => _go(const FeesScreen(role: AppRole.admin))),
+        const SizedBox(width: 8),
+        _stat('stat.students', _students, false, () => _go(const ManagementHub(role: AppRole.admin))),
+      ]),
+    );
+  }
+}
+
+/// The next live class, for everybody who has one.
+class _NextClass extends StatefulWidget {
+  const _NextClass();
+
+  @override
+  State<_NextClass> createState() => _NextClassState();
+}
+
+class _NextClassState extends State<_NextClass> {
+  Map<String, dynamic>? _c;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final from = DateTime.now().toUtc().subtract(const Duration(hours: 3)).toIso8601String();
+      final d = await Supabase.instance.client
+          .from('live_classes')
+          .select('title, meet_url, starts_at, academy_batches(name)')
+          .gte('starts_at', from)
+          .order('starts_at')
+          .limit(1);
+      final list = d as List;
+      if (!mounted || list.isEmpty) return;
+      setState(() => _c = Map<String, dynamic>.from(list.first as Map));
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _c;
+    if (c == null) return const SizedBox.shrink();
+    final start = DateTime.tryParse((c['starts_at'] ?? '').toString())?.toLocal();
+    final batch = ((c['academy_batches'] as Map?)?['name'] ?? '').toString();
+    final when = start == null ? '' : '${ymd(start)}  ${TimeOfDay.fromDateTime(start).format(context)}';
+    return Appear(
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AqaColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AqaColors.gold.withValues(alpha: 0.7)),
+        ),
+        child: Row(children: [
+          const Icon(Icons.videocam, color: AqaColors.green, size: 30),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(context.tr('live.next'),
+                  style: const TextStyle(color: AqaColors.goldDark, fontSize: 12, fontWeight: FontWeight.w700)),
+              Text((c['title'] ?? '').toString(), style: display(context, 17)),
+              Text([batch, when].where((e) => e.isNotEmpty).join('  ·  '), style: const TextStyle(fontSize: 12.5)),
+            ]),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 16)),
+            onPressed: () => openUrl((c['meet_url'] ?? '').toString()),
+            child: Text(context.tr('live.join')),
+          ),
+        ]),
       ),
     );
   }
