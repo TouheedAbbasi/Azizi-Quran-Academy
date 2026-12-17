@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'roles.dart';
 import 'theme.dart';
+import 'ui_kit.dart';
+import 'motion.dart';
 
 final _db = Supabase.instance.client;
 
@@ -35,17 +37,26 @@ class ManagementHub extends StatelessWidget {
         ),
         itemBuilder: (context, i) {
           final item = items[i];
-          return Card(
+          return Appear(
+            index: i,
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
               onTap: () => Navigator.push(context, MaterialPageRoute(
                 builder: (_) => RecordsScreen(kind: item.kind, title: item.title, role: role),
               )),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(item.icon, color: AqaColors.green, size: 36),
-                const SizedBox(height: 10),
-                Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-              ]),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AqaColors.card,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AqaColors.line),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Avatar('', icon: item.icon, size: 46),
+                  const SizedBox(height: 12),
+                  Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                ]),
+              ),
             ),
           );
         },
@@ -73,6 +84,7 @@ class RecordsScreen extends StatefulWidget {
 
 class _RecordsScreenState extends State<RecordsScreen> {
   bool loading = true;
+  String _q = '';
   String? error;
   List<Map<String, dynamic>> rows = [];
 
@@ -182,46 +194,73 @@ class _RecordsScreenState extends State<RecordsScreen> {
   @override
   Widget build(BuildContext context) {
     final canEdit = widget.role == AppRole.admin;
+    final q = _q.toLowerCase();
+    final shown = q.isEmpty
+        ? rows
+        : rows.where((r) => '${r['name']} ${r['contact']} ${r['course_label']} ${r['teacher_label']}'.toLowerCase().contains(q)).toList();
     return Scaffold(
       appBar: AppBar(title: Text(widget.title), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
       floatingActionButton: canEdit ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('Add new')) : null,
-      body: loading ? const Center(child: CircularProgressIndicator())
-          : error != null ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('Could not load records.\n$error', textAlign: TextAlign.center)))
-          : rows.isEmpty ? const Center(child: Text('No records yet.'))
-          : RefreshIndicator(
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+          child: SearchField(hint: 'Search ${widget.title.toLowerCase()}', onChanged: (v) => setState(() => _q = v.trim())),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
+          child: Align(alignment: AlignmentDirectional.centerStart, child: Text('${shown.length} of ${rows.length}', style: const TextStyle(fontSize: 12.5))),
+        ),
+        Expanded(
+          child: StateBody(
+            loading: loading,
+            error: error == null ? null : 'Could not load records.\n$error',
+            isEmpty: shown.isEmpty,
+            emptyText: rows.isEmpty ? 'No records yet.' : 'Nothing matches your search.',
+            emptyIcon: _iconFor(widget.kind),
+            onRetry: _load,
+            child: RefreshIndicator(
               onRefresh: _load,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
-                itemCount: rows.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
+                itemCount: shown.length,
                 itemBuilder: (context, i) {
-                  final r = rows[i];
-                  final subtitle = [
-                    if ((r['code'] ?? '').toString().isNotEmpty) 'ID: ${r['code']}',
-                    if ((r['contact'] ?? '').toString().isNotEmpty) r['contact'].toString(),
+                  final r = shown[i];
+                  final status = (r['status'] ?? '').toString();
+                  final lines = <String>[
                     if ((r['course_label'] ?? '').toString().isNotEmpty) 'Course: ${r['course_label']}',
                     if ((r['teacher_label'] ?? '').toString().isNotEmpty) 'Teacher: ${r['teacher_label']}',
                     if ((r['timing'] ?? '').toString().isNotEmpty) 'Timing: ${r['timing']}',
-                    if ((r['batch_type'] ?? '').toString().isNotEmpty) 'Batch: ${r['batch_type']}',
-                    if (r['monthly_fee'] is num && (r['monthly_fee'] as num) > 0) 'Fee: ₹${r['monthly_fee']} / month',
                     if ((r['description'] ?? '').toString().isNotEmpty) r['description'].toString(),
-                    if ((r['status'] ?? '').toString().isNotEmpty) r['status'].toString(),
-                  ].join(' • ');
-                  return Card(child: ListTile(
-                    leading: CircleAvatar(backgroundColor: AqaColors.gold.withValues(alpha: .2), child: Icon(_iconFor(widget.kind), color: AqaColors.green)),
-                    title: Text((r['name'] ?? 'Untitled').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: subtitle.isEmpty ? null : Text(subtitle),
-                    trailing: canEdit ? PopupMenuButton<String>(
-                      onSelected: (v) => v == 'edit' ? _edit(r) : _delete(r),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Edit')),
-                        PopupMenuItem(value: 'delete', child: Text('Delete')),
-                      ],
-                    ) : null,
-                  ));
+                  ];
+                  final contact = (r['contact'] ?? r['code'] ?? '').toString();
+                  return ItemCard(
+                    index: i,
+                    leading: Avatar((r['name'] ?? '').toString(), icon: null, tone: status.toLowerCase() == 'inactive' ? Tone.grey : Tone.green),
+                    title: (r['name'] ?? 'Untitled').toString(),
+                    subtitle: contact.isEmpty ? null : contact,
+                    badges: [
+                      if (status.isNotEmpty) Pill(status, tone: status.toLowerCase() == 'active' ? Tone.green : Tone.grey),
+                      if ((r['batch_type'] ?? '').toString().isNotEmpty) Pill(r['batch_type'] == 'half' ? 'Half batch' : 'Full batch', tone: Tone.gold),
+                      if (r['monthly_fee'] is num && (r['monthly_fee'] as num) > 0) Pill('₹${r['monthly_fee']} / month', tone: Tone.gold),
+                    ],
+                    lines: lines,
+                    trailing: canEdit
+                        ? PopupMenuButton<String>(
+                            onSelected: (v) => v == 'edit' ? _edit(r) : _delete(r),
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(value: 'edit', child: Text('Edit')),
+                              PopupMenuItem(value: 'delete', child: Text('Delete')),
+                            ],
+                          )
+                        : null,
+                    onTap: canEdit ? () => _edit(r) : null,
+                  );
                 },
               ),
             ),
+          ),
+        ),
+      ]),
     );
   }
 

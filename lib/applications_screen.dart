@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'academy_info.dart';
 import 'course_data.dart';
 import 'theme.dart';
+import 'ui_kit.dart';
 import 'util.dart';
 
 /// Admin: admission / inquiry / demo requests from the public app.
@@ -19,8 +20,9 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   bool _loading = true;
   String? _error;
   List<Map<String, dynamic>> _rows = [];
-
-  static const _statuses = ['new', 'contacted', 'enrolled', 'closed'];
+  int _filter = 0;
+  String _q = '';
+  static const _statuses = ['all', 'new', 'contacted', 'enrolled', 'closed'];
 
   @override
   void initState() {
@@ -28,8 +30,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
     _load();
   }
 
-  void _msg(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _msg(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _load() async {
     setState(() {
@@ -37,11 +38,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
       _error = null;
     });
     try {
-      final data = await _c
-          .from('applications')
-          .select()
-          .order('created_at', ascending: false)
-          .limit(300);
+      final data = await _c.from('applications').select().order('created_at', ascending: false).limit(300);
       if (!mounted) return;
       setState(() {
         _rows = List<Map<String, dynamic>>.from(data as List);
@@ -107,7 +104,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
         title: const Text('Delete application?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
         ],
       ),
     );
@@ -122,121 +119,110 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
 
   String _courseNames(dynamic ids) {
     final list = (ids is List) ? ids.map((e) => e.toString()).toList() : <String>[];
-    return [
-      for (final c in academyCourses)
-        if (list.contains(c.id)) c.name[0],
-    ].join(', ');
+    return [for (final c in academyCourses) if (list.contains(c.id)) c.name[0]].join(', ');
   }
+
+  Tone _statusTone(String s) => switch (s) {
+        'new' => Tone.gold,
+        'contacted' => Tone.grey,
+        'enrolled' => Tone.green,
+        _ => Tone.grey,
+      };
 
   @override
   Widget build(BuildContext context) {
+    int count(String s) => s == 'all' ? _rows.length : _rows.where((r) => r['status'] == s).length;
+    final labels = [for (final s in _statuses) '${s[0].toUpperCase()}${s.substring(1)} (${count(s)})'];
+    final list = _rows.where((r) {
+      if (_filter != 0 && r['status'] != _statuses[_filter]) return false;
+      if (_q.isEmpty) return true;
+      return '${r['full_name']} ${r['phone']} ${r['city']}'.toLowerCase().contains(_q.toLowerCase());
+    }).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Applications'), actions: [
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-      ]),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
-              : _rows.isEmpty
-                  ? const Center(child: Text('No applications yet.'))
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(12),
-                      itemCount: _rows.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) {
-                        final r = _rows[i];
-                        final phone = (r['phone'] ?? '').toString();
-                        final digits = phone.replaceAll(RegExp(r'\D'), '');
-                        final status = (r['status'] ?? 'new').toString();
-                        final courses = _courseNames(r['courses']);
-                        final msg = (r['message'] ?? '').toString();
-                        final when = (r['created_at'] ?? '').toString();
-                        return Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(children: [
-                                  Expanded(
-                                    child: Text((r['full_name'] ?? '').toString(),
-                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                                  ),
-                                  Chip(
-                                    label: Text((r['kind'] ?? '').toString().toUpperCase()),
-                                    visualDensity: VisualDensity.compact,
-                                    backgroundColor: AqaColors.gold.withValues(alpha: 0.25),
-                                    side: BorderSide.none,
-                                  ),
-                                ]),
-                                Text('$phone · ${(r['city'] ?? '').toString()}'
-                                    '${r['age'] != null ? ' · ${r['age']} yrs' : ''}'
-                                    '${(r['gender'] ?? '').toString().isNotEmpty ? ' · ${r['gender']}' : ''}'),
-                                if ((r['guardian_name'] ?? '').toString().isNotEmpty)
-                                  Text('Guardian: ${r['guardian_name']}'),
-                                if (courses.isNotEmpty) Text('Courses: $courses'),
-                                if ((r['batch_type'] ?? '').toString().isNotEmpty) Text('Batch: ${r['batch_type']}'),
-                                if ((r['timing'] ?? '').toString().isNotEmpty) Text('Timing: ${r['timing']}'),
-                                if ((r['pay_utr'] ?? '').toString().isNotEmpty)
-                                  Text(
-                                    'Admission fee ₹${r['pay_amount']} · UTR ${r['pay_utr']} · ${r['pay_verified'] == true ? 'received' : 'check in PhonePe'}',
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        color: r['pay_verified'] == true ? AqaColors.green : Colors.red.shade700),
-                                  ),
-                                if ((r['pay_utr'] ?? '').toString().isNotEmpty && r['pay_verified'] != true)
-                                  TextButton.icon(
-                                    onPressed: () => _verifyPay(r),
-                                    icon: const Icon(Icons.verified_outlined, size: 18),
-                                    label: const Text('Mark admission fee received'),
-                                  ),
-                                if (msg.isNotEmpty) Text('"$msg"'),
-                                Text(when.length >= 10 ? when.substring(0, 10) : when,
-                                    style: const TextStyle(fontSize: 11)),
-                                const SizedBox(height: 6),
-                                if (status != 'enrolled')
-                                  TextButton.icon(
-                                    onPressed: () => _createStudent(r),
-                                    icon: const Icon(Icons.person_add_alt_1, size: 18),
-                                    label: const Text('Create student record'),
-                                  ),
-                                Row(children: [
-                                  IconButton(
-                                    tooltip: 'WhatsApp',
-                                    icon: const Icon(Icons.chat, color: Color(0xFF25D366)),
-                                    onPressed: digits.isEmpty
-                                        ? null
-                                        : () => openWhatsApp(
-                                            'Assalamu Alaikum, this is Azizi Quran Academy regarding your request.',
-                                            number: digits),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Call',
-                                    icon: const Icon(Icons.call, color: AqaColors.green),
-                                    onPressed: phone.isEmpty ? null : () => callNumber(phone),
-                                  ),
-                                  const Spacer(),
-                                  DropdownButton<String>(
-                                    value: _statuses.contains(status) ? status : 'new',
-                                    underline: const SizedBox.shrink(),
-                                    items: [
-                                      for (final s in _statuses)
-                                        DropdownMenuItem(value: s, child: Text(s)),
-                                    ],
-                                    onChanged: (v) {
-                                      if (v != null) _setStatus(r, v);
-                                    },
-                                  ),
-                                  IconButton(
-                                      icon: const Icon(Icons.delete_outline), onPressed: () => _delete(r)),
-                                ]),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+      appBar: AppBar(title: const Text('Applications'), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 8), child: SearchField(hint: 'Search name, phone or city', onChanged: (v) => setState(() => _q = v.trim()))),
+        FilterRow(labels: labels, selected: _filter, onChanged: (i) => setState(() => _filter = i)),
+        const SizedBox(height: 8),
+        Expanded(
+          child: StateBody(
+            loading: _loading,
+            error: _error,
+            isEmpty: list.isEmpty,
+            emptyText: _rows.isEmpty ? 'No applications yet.' : 'Nothing in this list.',
+            emptyIcon: Icons.mark_email_unread_outlined,
+            onRetry: _load,
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                itemCount: list.length,
+                itemBuilder: (context, i) {
+                  final r = list[i];
+                  final phone = (r['phone'] ?? '').toString();
+                  final digits = phone.replaceAll(RegExp(r'\D'), '');
+                  final status = (r['status'] ?? 'new').toString();
+                  final kind = (r['kind'] ?? '').toString();
+                  final utr = (r['pay_utr'] ?? '').toString();
+                  final verified = r['pay_verified'] == true;
+                  final msg = (r['message'] ?? '').toString();
+                  final when = (r['created_at'] ?? '').toString();
+                  final courses = _courseNames(r['courses']);
+                  final more = <String>[
+                    if (courses.isNotEmpty) 'Courses: $courses',
+                    if ((r['batch_type'] ?? '').toString().isNotEmpty) 'Batch: ${r['batch_type']}',
+                    if ((r['timing'] ?? '').toString().isNotEmpty) 'Timing: ${r['timing']}',
+                    if ((r['guardian_name'] ?? '').toString().isNotEmpty) 'Guardian: ${r['guardian_name']}',
+                    if (msg.isNotEmpty) '"$msg"',
+                  ];
+                  return ItemCard(
+                    index: i,
+                    leading: Avatar((r['full_name'] ?? '').toString(), tone: _statusTone(status)),
+                    title: (r['full_name'] ?? '').toString(),
+                    subtitle: [
+                      phone,
+                      (r['city'] ?? '').toString(),
+                      if (r['age'] != null) '${r['age']} yrs',
+                      if (when.length >= 10) when.substring(0, 10),
+                    ].where((e) => e.isNotEmpty).join('  ·  '),
+                    badges: [
+                      Pill(kind, tone: kind == 'admission' ? Tone.green : (kind == 'demo' ? Tone.gold : Tone.grey)),
+                      Pill(status, tone: _statusTone(status)),
+                      if (utr.isNotEmpty) Pill(verified ? 'Fee ₹${r['pay_amount']} received' : 'Fee ₹${r['pay_amount']} to check', tone: verified ? Tone.green : Tone.red),
+                    ],
+                    lines: [...more, if (utr.isNotEmpty) 'UTR: $utr'],
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (v) => v == 'delete' ? _delete(r) : _setStatus(r, v),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'contacted', child: Text('Mark contacted')),
+                        PopupMenuItem(value: 'enrolled', child: Text('Mark enrolled')),
+                        PopupMenuItem(value: 'closed', child: Text('Mark closed')),
+                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      ],
                     ),
+                    actions: [
+                      IconButton(
+                        tooltip: 'WhatsApp',
+                        icon: const Icon(Icons.chat, color: Color(0xFF25D366)),
+                        onPressed: digits.isEmpty ? null : () => openWhatsApp('Assalamu Alaikum, this is Azizi Quran Academy regarding your request.', number: digits),
+                      ),
+                      IconButton(
+                        tooltip: 'Call',
+                        icon: const Icon(Icons.call, color: AqaColors.green),
+                        onPressed: phone.isEmpty ? null : () => callNumber(phone),
+                      ),
+                      if (utr.isNotEmpty && !verified)
+                        TextButton.icon(onPressed: () => _verifyPay(r), icon: const Icon(Icons.verified_outlined, size: 18), label: const Text('Fee received')),
+                      if (status != 'enrolled')
+                        TextButton.icon(onPressed: () => _createStudent(r), icon: const Icon(Icons.person_add_alt_1, size: 18), label: const Text('Create student')),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

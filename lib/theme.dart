@@ -91,6 +91,12 @@ ThemeData buildTheme(Lang lang) {
         side: const BorderSide(color: AqaColors.gold),
       ),
     ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: AqaColors.green,
+      foregroundColor: AqaColors.cream,
+      extendedTextStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AqaColors.greenDark,

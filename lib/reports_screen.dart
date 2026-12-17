@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'theme.dart';
+import 'ui_kit.dart';
 import 'util.dart';
 
-/// Admin: academy summary numbers.
+/// Admin: the academy at a glance.
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
 
@@ -16,7 +17,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   final _c = Supabase.instance.client;
   bool _loading = true;
   String? _error;
-  final List<MapEntry<String, String>> _stats = [];
+  final Map<String, String> _v = {};
+  double _rate = 0;
 
   @override
   void initState() {
@@ -34,7 +36,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return (data as List).length;
   }
 
-  Future<String> _safeCount(String t, String c, Object v) async {
+  Future<String> _safe(String t, [String? c, Object? v]) async {
     try {
       return '${await _count(t, c, v)}';
     } catch (_) {
@@ -49,41 +51,37 @@ class _ReportsScreenState extends State<ReportsScreen> {
     });
     try {
       final since = ymd(DateTime.now().subtract(const Duration(days: 30)));
-      final att = await _c.from('attendance').select('status').gte('date', since);
-      final attList = att as List;
-      final present = attList.where((r) => r['status'] == 'present' || r['status'] == 'late').length;
-      final absent = attList.where((r) => r['status'] == 'absent').length;
+      final att = (await _c.from('attendance').select('status').gte('date', since)) as List;
+      final present = att.where((r) => r['status'] == 'present' || r['status'] == 'late').length;
+      final absent = att.where((r) => r['status'] == 'absent').length;
       final counted = present + absent;
-      final rate = counted == 0 ? '-' : '${(present * 100 / counted).round()}%';
-
-      final fees = await _c.from('fee_records').select('amount_due, amount_paid');
-      double billed = 0;
-      double paid = 0;
-      for (final f in (fees as List)) {
+      final fees = (await _c.from('fee_records').select('amount_due, amount_paid')) as List;
+      double billed = 0, paid = 0;
+      for (final f in fees) {
         billed += toNum(f['amount_due']);
         paid += toNum(f['amount_paid']);
       }
-
-      final stats = <MapEntry<String, String>>[
-        MapEntry('Student records', '${await _count('academy_students')}'),
-        MapEntry('Active students', '${await _count('academy_students', 'status', 'Active')}'),
-        MapEntry('Teachers', '${await _count('academy_teachers')}'),
-        MapEntry('Courses', '${await _count('academy_courses')}'),
-        MapEntry('Batches', '${await _count('academy_batches')}'),
-        MapEntry('Attendance rate (30 days)', rate),
-        MapEntry('Fees billed', money(billed)),
-        MapEntry('Fees collected', money(paid)),
-        MapEntry('Fees outstanding', money(billed - paid)),
-        MapEntry('Certificates issued', '${await _count('certificates')}'),
-        MapEntry('Books published', '${await _count('academy_materials', 'is_published', true)}'),
-        MapEntry('Pending approvals', '${await _count('profiles', 'approval', 'pending')}'),
-        MapEntry('New applications', await _safeCount('applications', 'status', 'new')),
-      ];
+      final v = <String, String>{
+        'students': await _safe('academy_students'),
+        'active': await _safe('academy_students', 'status', 'Active'),
+        'teachers': await _safe('academy_teachers'),
+        'logins': await _safe('profiles'),
+        'courses': await _safe('academy_courses'),
+        'batches': await _safe('academy_batches'),
+        'billed': money(billed),
+        'paid': money(paid),
+        'left': money(billed - paid),
+        'apps': await _safe('applications', 'status', 'new'),
+        'cert': await _safe('certificates'),
+        'books': await _safe('academy_materials', 'is_published', true),
+        'live': await _safe('live_classes'),
+      };
       if (!mounted) return;
       setState(() {
-        _stats
+        _v
           ..clear()
-          ..addAll(stats);
+          ..addAll(v);
+        _rate = counted == 0 ? 0 : present / counted;
         _loading = false;
       });
     } catch (e) {
@@ -95,41 +93,72 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
+  Widget _grid(List<StatTile> tiles) => GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 2.1,
+        children: tiles,
+      );
+
   @override
   Widget build(BuildContext context) {
+    String g(String k) => _v[k] ?? '-';
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports'), actions: [
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-      ]),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
-              : GridView.count(
-                  padding: const EdgeInsets.all(16),
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 1.5,
-                  children: [
-                    for (final s in _stats)
-                      Card(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(s.value,
-                                style: const TextStyle(
-                                    fontSize: 28, fontWeight: FontWeight.bold, color: AqaColors.green)),
-                            const SizedBox(height: 4),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              child: Text(s.key, textAlign: TextAlign.center),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+      appBar: AppBar(title: const Text('Reports'), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      body: StateBody(
+        loading: _loading,
+        error: _error,
+        isEmpty: false,
+        onRetry: _load,
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            children: [
+              const SectionTitle('Money'),
+              Row(children: [
+                Expanded(child: StatTile(value: '₹${g('billed')}', label: 'Billed')),
+                const SizedBox(width: 8),
+                Expanded(child: StatTile(value: '₹${g('paid')}', label: 'Collected', color: AqaColors.goldDark)),
+                const SizedBox(width: 8),
+                Expanded(child: StatTile(value: '₹${g('left')}', label: 'Outstanding', color: const Color(0xFFB3261E))),
+              ]),
+              const SectionTitle('Attendance (last 30 days)'),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: AqaColors.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AqaColors.line)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${(_rate * 100).round()}%', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AqaColors.green)),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(value: _rate, minHeight: 8, backgroundColor: AqaColors.line, color: AqaColors.green),
+                  ),
+                ]),
+              ),
+              const SectionTitle('People'),
+              _grid([
+                StatTile(value: g('students'), label: 'Student records'),
+                StatTile(value: g('active'), label: 'Active students'),
+                StatTile(value: g('teachers'), label: 'Teachers'),
+                StatTile(value: g('logins'), label: 'App accounts'),
+              ]),
+              const SectionTitle('Academy'),
+              _grid([
+                StatTile(value: g('courses'), label: 'Courses'),
+                StatTile(value: g('batches'), label: 'Batches'),
+                StatTile(value: g('live'), label: 'Live classes scheduled'),
+                StatTile(value: g('cert'), label: 'Certificates issued'),
+                StatTile(value: g('books'), label: 'Books published'),
+                StatTile(value: g('apps'), label: 'New applications', highlight: g('apps') != '0' && g('apps') != '-'),
+              ]),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

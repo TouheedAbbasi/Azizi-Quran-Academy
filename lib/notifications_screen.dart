@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'roles.dart';
-import 'theme.dart';
+import 'ui_kit.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key, required this.role});
@@ -26,19 +26,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _load();
   }
 
+  void _msg(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final data = await _c
-          .from('notifications')
-          .select()
-          .order('created_at', ascending: false);
+      final data = await _c.from('notifications').select().order('created_at', ascending: false);
       if (!mounted) return;
       setState(() {
-        _items = List<Map<String, dynamic>>.from(data);
+        _items = List<Map<String, dynamic>>.from(data as List);
         _loading = false;
       });
     } catch (e) {
@@ -54,7 +53,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final d = DateTime.tryParse((v ?? '').toString())?.toLocal();
     if (d == null) return '';
     String two(int n) => n.toString().padLeft(2, '0');
-    return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
+    return '${d.year}-${two(d.month)}-${two(d.day)}  ${two(d.hour)}:${two(d.minute)}';
   }
 
   Future<void> _create() async {
@@ -70,10 +69,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: title, decoration: const InputDecoration(labelText: 'Title')),
               const SizedBox(height: 10),
-              TextField(
-                  controller: body,
-                  maxLines: 4,
-                  decoration: const InputDecoration(labelText: 'Message')),
+              TextField(controller: body, maxLines: 4, decoration: const InputDecoration(labelText: 'Message')),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: audience,
@@ -89,7 +85,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
+            FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
           ],
         ),
       ),
@@ -110,12 +106,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         pushMsg = 'Saved. Push alert not sent (send-push function is not set up yet).';
       }
       await _load();
-      if (mounted && pushMsg.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pushMsg)));
-      }
+      if (mounted && pushMsg.isNotEmpty) _msg(pushMsg);
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+      _msg('Failed: $e');
     }
   }
 
@@ -124,51 +117,43 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await _c.from('notifications').delete().eq('id', n['id']);
       await _load();
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+      _msg('Failed: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications'), actions: [
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-      ]),
-      floatingActionButton: _isAdmin
-          ? FloatingActionButton.extended(
-              onPressed: _create, icon: const Icon(Icons.add), label: const Text('New'))
-          : null,
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
-              : _items.isEmpty
-                  ? const Center(child: Text('No notifications yet.'))
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
-                      itemCount: _items.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) {
-                        final n = _items[i];
-                        return Card(
-                          child: ListTile(
-                            leading: const Icon(Icons.notifications_active_outlined, color: AqaColors.green),
-                            title: Text((n['title'] ?? '').toString(),
-                                style: const TextStyle(fontWeight: FontWeight.w700)),
-                            subtitle: Text(
-                                '${(n['body'] ?? '').toString()}\n${_when(n['created_at'])}'
-                                '${_isAdmin ? ' • ${n['audience']}' : ''}'),
-                            isThreeLine: true,
-                            trailing: _isAdmin
-                                ? IconButton(
-                                    icon: const Icon(Icons.delete_outline),
-                                    onPressed: () => _delete(n))
-                                : null,
-                          ),
-                        );
-                      },
-                    ),
+      appBar: AppBar(title: const Text('Notifications'), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      floatingActionButton: _isAdmin ? FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('New')) : null,
+      body: StateBody(
+        loading: _loading,
+        error: _error,
+        isEmpty: _items.isEmpty,
+        emptyText: 'No notifications yet.',
+        emptyIcon: Icons.notifications_none,
+        onRetry: _load,
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+            itemCount: _items.length,
+            itemBuilder: (context, i) {
+              final n = _items[i];
+              final aud = (n['audience'] ?? 'all').toString();
+              return ItemCard(
+                index: i,
+                leading: const Avatar('N', icon: Icons.notifications_active_outlined),
+                title: (n['title'] ?? '').toString(),
+                subtitle: _when(n['created_at']),
+                badges: [if (_isAdmin) Pill(aud == 'all' ? 'Everyone' : aud, tone: Tone.gold)],
+                lines: [(n['body'] ?? '').toString()],
+                trailing: _isAdmin ? IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(n)) : null,
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'pay_fee_sheet.dart';
 import 'payments_review_screen.dart';
 import 'roles.dart';
 import 'theme.dart';
+import 'ui_kit.dart';
 import 'l10n.dart';
 import 'util.dart';
 
@@ -30,6 +31,8 @@ class _FeesListState extends State<_FeesList> {
   String? _error;
   List<Map<String, dynamic>> _rows = [];
   Map<int, double> _pending = {};
+  int _filter = 0;
+  String _q = '';
 
   @override
   void initState() {
@@ -278,73 +281,95 @@ class _FeesListState extends State<_FeesList> {
           ? FloatingActionButton.extended(
               onPressed: () => _form(), icon: const Icon(Icons.add), label: const Text('Add fee'))
           : null,
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
-                  children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _total('Billed', billed, AqaColors.green),
-                            _total('Paid', collected, AqaColors.gold),
-                            _total('Outstanding', outstanding, Colors.red.shade700),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (_rows.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          widget.admin
-                              ? 'No fee records yet.'
-                              : 'No fee records.\nIf this looks wrong, ask the admin to link your login to your student record.',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    for (final r in _rows)
-                      Card(
-                        child: ListTile(
-                          title: Text(
-                            widget.admin
-                                ? ((r['academy_students'] as Map?)?['name'] ?? '(deleted student)').toString()
-                                : (r['description'] ?? '').toString(),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          subtitle: Text(
-                              '${(r['period'] ?? '').toString().length >= 7 ? (r['period'] as String).substring(0, 7) : ''}'
-                              ' • ${r['description']}\n'
-                              'Due ${money(toNum(r['amount_due']))} • Paid ${money(toNum(r['amount_paid']))}'
-                              '${_pending[r['id']] != null ? '\nAwaiting verification: ₹${money(_pending[r['id']]!)}' : ''}'),
-                          isThreeLine: true,
-                          trailing: widget.admin
-                              ? Row(mainAxisSize: MainAxisSize.min, children: [
-                                  Chip(
-                                    label: Text(_state(r)),
-                                    visualDensity: VisualDensity.compact,
-                                    backgroundColor: switch (_state(r)) {
-                                      'Paid' => AqaColors.green.withValues(alpha: 0.2),
-                                      'Partial' => AqaColors.gold.withValues(alpha: 0.3),
-                                      _ => Colors.red.withValues(alpha: 0.15),
-                                    },
-                                  ),
-                                  IconButton(
-                                      icon: const Icon(Icons.delete_outline), onPressed: () => _delete(r)),
-                                ])
-                              : Chip(label: Text(_state(r)), visualDensity: VisualDensity.compact),
-                          onTap: widget.admin
-                              ? () => _form(rec: r)
-                              : (_state(r) == 'Paid' ? null : () => _pay(r)),
-                        ),
-                      ),
-                  ],
+      body: StateBody(
+        loading: _loading,
+        error: _error,
+        isEmpty: false,
+        onRetry: _load,
+        child: Builder(builder: (context) {
+          final shown = _rows.where((r) {
+            final st = _state(r);
+            if (_filter == 1 && st != 'Unpaid') return false;
+            if (_filter == 2 && st != 'Partial') return false;
+            if (_filter == 3 && st != 'Paid') return false;
+            if (_q.isNotEmpty) {
+              final nm = ((r['academy_students'] as Map?)?['name'] ?? '').toString().toLowerCase();
+              if (!nm.contains(_q.toLowerCase())) return false;
+            }
+            return true;
+          }).toList();
+          return RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+              children: [
+                Row(children: [
+                  Expanded(child: StatTile(value: '₹${money(billed)}', label: 'Billed')),
+                  const SizedBox(width: 8),
+                  Expanded(child: StatTile(value: '₹${money(collected)}', label: 'Paid', color: AqaColors.goldDark)),
+                  const SizedBox(width: 8),
+                  Expanded(child: StatTile(value: '₹${money(outstanding)}', label: 'Outstanding', color: const Color(0xFFB3261E), highlight: outstanding > 0)),
+                ]),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 44,
+                  child: FilterRow(labels: const ['All', 'Unpaid', 'Partial', 'Paid'], selected: _filter, onChanged: (i) => setState(() => _filter = i)),
                 ),
+                if (widget.admin)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, bottom: 6),
+                    child: SearchField(hint: 'Search student', onChanged: (v) => setState(() => _q = v.trim())),
+                  ),
+                const SizedBox(height: 8),
+                if (shown.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Text(
+                      _rows.isEmpty
+                          ? (widget.admin ? 'No fee records yet.' : 'No fee records.\nIf this looks wrong, ask the admin to link your login to your student record.')
+                          : 'Nothing in this list.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                for (var i = 0; i < shown.length; i++) _feeCard(shown[i], i),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _feeCard(Map<String, dynamic> r, int i) {
+    final st = _state(r);
+    final tone = st == 'Paid' ? Tone.green : (st == 'Partial' ? Tone.gold : Tone.red);
+    final due = toNum(r['amount_due']);
+    final paid = toNum(r['amount_paid']);
+    final name = ((r['academy_students'] as Map?)?['name'] ?? '(deleted student)').toString();
+    final desc = (r['description'] ?? '').toString();
+    final period = (r['period'] ?? '').toString().length >= 7 ? (r['period'] as String).substring(0, 7) : '';
+    final pend = _pending[r['id']];
+    return ItemCard(
+      index: i,
+      leading: Avatar(widget.admin ? name : desc, tone: tone),
+      title: widget.admin ? name : desc,
+      subtitle: widget.admin ? '$period  ·  $desc' : period,
+      badges: [
+        Pill(st, tone: tone),
+        if (pend != null) Pill('Verifying ₹${money(pend)}', tone: Tone.gold),
+      ],
+      lines: ['Due ₹${money(due)}     Paid ₹${money(paid)}     Left ₹${money(due - paid)}'],
+      trailing: widget.admin ? IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(r)) : null,
+      actions: (!widget.admin && st != 'Paid')
+          ? [
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 18)),
+                onPressed: () => _pay(r),
+                child: Text(context.tr('pay.title')),
+              ),
+            ]
+          : const [],
+      onTap: widget.admin ? () => _form(rec: r) : null,
     );
   }
 

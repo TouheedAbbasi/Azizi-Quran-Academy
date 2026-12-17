@@ -526,3 +526,7 @@ end;
 $$;
 revoke all on function public.admin_set_password(uuid, text) from public, anon;
 grant execute on function public.admin_set_password(uuid, text) to authenticated;
+
+-- ================= phase15 =================
+-- AQA Phase 15: allow books up to 50 MB (the Supabase free plan maximum per file).
+update storage.buckets set file_size_limit = 52428800 where id = 'aqa-study-materials';
